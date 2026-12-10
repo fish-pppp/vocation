@@ -321,6 +321,19 @@ const MACAU_POIS = [
 
   // 口岸 / 交通
   {
+    id: "macau-airport",
+    name: "澳门国际机场 (MFM)",
+    area: "port",
+    areaLabel: "口岸",
+    category: "transit",
+    categoryLabel: "口岸交通",
+    lat: 22.1496,
+    lng: 113.5915,
+    address: "澳门氹仔伟龙马路",
+    desc: "Day 1 12:30 落地 / Day 3 14:00 起飞（建议 12:00 前从君怡酒店打车/轻轨出发，约 10–15 分钟）。",
+    noteIds: []
+  },
+  {
     id: "wanzai-port",
     name: "珠海湾仔口岸",
     area: "port",
@@ -1000,5 +1013,90 @@ const MACAU_ROUTES = {
       "livraria-portuguesa", "dino-burger", "ruins-st-paul", "mount-fortress",
       "st-lazarus", "bricks-coffee", "macau-tower"
     ]
+  }
+};
+
+const ITINERARY_PRESETS = {
+  balanced: {
+    label: "🔥 推荐均衡版（Day1看Con + Day2半岛SVT&圣诞 + Day3官也街）",
+    days: {
+      1: [
+        { poiId: "macau-airport", time: "12:30", note: "落地澳门机场，取行李/买电话卡，打车或轻轨去君怡酒店（约10分钟）" },
+        { poiId: "grandview-hotel", time: "13:30", note: "办理入住/寄存行李，稍作休整" },
+        { poiId: "prince-cafe", time: "14:30", note: "就在酒店附近吃午餐！强推软壳蟹汉堡" },
+        { poiId: "cunha-street", time: "15:45", note: "散步逛官也街、买点手信零食或先打卡佳酿 PREM1ER" },
+        { poiId: "galaxy-arena", time: "17:30", note: "步行10-12分钟前往银河综艺馆！换票/领应援/入场看 SVT 演唱会" },
+        { poiId: "cunha-street", time: "22:00", note: "散场后步行去官也街大排档吃广东鸡煲夜宵，再回君怡酒店休息" }
+      ],
+      2: [
+        { poiId: "grandview-hotel", time: "09:30", note: "睡到自然醒出发，坐公交/发财车过跨海大桥去澳门半岛" },
+        { poiId: "senado-square", time: "10:15", note: "议事亭前地 + 市政署大楼 + 仁慈堂（SVT同款 & 圣诞装置）" },
+        { poiId: "sao-domingos", time: "11:00", note: "板樟堂巷 → 葡文书局永顺阁店（SVT 打卡机位）" },
+        { poiId: "cathedral-chicken", time: "12:00", note: "午餐：大堂炸鸡（或 DINO汉堡 / 兰香阁二选一）" },
+        { poiId: "ruins-st-paul", time: "13:30", note: "大三巴牌坊 + 30 MOP 摇铃鸡尾酒 + 大炮台小桥俯瞰全景" },
+        { poiId: "st-lazarus", time: "15:00", note: "疯堂斜巷 → Bricks Coffee 水泥咖啡 → at home living store 逛圣诞小店" },
+        { poiId: "mgm-macau", time: "17:00", note: "新口岸看永利表演湖 & 美高梅天幕巨型圣诞树（也可小玩娱乐场）" },
+        { poiId: "parisian", time: "19:30", note: "回氹仔/路氹看巴黎人铁塔、威尼斯人 & 永利皇宫免费缆车夜景" }
+      ],
+      3: [
+        { poiId: "grandview-hotel", time: "09:00", note: "起床收拾行李，可先退房并把行李寄存在君怡酒店前台" },
+        { poiId: "taipa-houses", time: "09:30", note: "早上人少光线好，打卡薄荷绿龙环葡韵" },
+        { poiId: "cunha-street", time: "10:15", note: "官也街补买蛋挞/杏仁饼手信 + 吃早午餐（或打车去十三皇宫早茶）" },
+        { poiId: "grandview-hotel", time: "11:45", note: "回君怡酒店取行李，准备出发去机场" },
+        { poiId: "macau-airport", time: "12:15", note: "抵达澳门国际机场值机安检，14:00 准时起飞" }
+      ]
+    }
+  },
+  cotaiLuxury: {
+    label: "🎰 路氹酒店+赌场+路环蛋挞版（轻松不赶路）",
+    days: {
+      1: [
+        { poiId: "macau-airport", time: "12:30", note: "落地澳门机场，直奔君怡酒店" },
+        { poiId: "grandview-hotel", time: "13:30", note: "入住放行李、化妆换应援服" },
+        { poiId: "galaxy-macau", time: "15:00", note: "先逛澳门银河度假城、吹冷气吃下午茶/小试娱乐场" },
+        { poiId: "galaxy-arena", time: "17:30", note: "银河综艺馆看 SVT 演唱会！" },
+        { poiId: "cunha-street", time: "22:00", note: "散场吃官也街鸡煲夜宵" }
+      ],
+      2: [
+        { poiId: "grandview-hotel", time: "10:00", note: "出发坐公交/打车去路环" },
+        { poiId: "lord-stows", time: "10:30", note: "路环安德鲁饼店总店吃现烤葡挞 + 路环十月初五马路海边 Citywalk" },
+        { poiId: "the-13-hotel", time: "12:00", note: "十三皇宫（十三第酒店）吃高性价比宫殿早茶" },
+        { poiId: "parisian", time: "15:00", note: "巴黎人打卡倒挂圣诞树，17:43 大堂领免费酩悦香槟" },
+        { poiId: "londoner", time: "18:00", note: "伦敦人大本钟亮灯夜景 + 威尼斯人" },
+        { poiId: "wynn-palace", time: "20:00", note: "永利皇宫免费缆车 + 音乐喷泉 + 娱乐场体验" }
+      ],
+      3: [
+        { poiId: "grandview-hotel", time: "09:30", note: "退房寄存行李" },
+        { poiId: "prince-cafe", time: "10:00", note: "王子冰室吃早午餐（软壳蟹汉堡）+ 官也街买手信" },
+        { poiId: "grandview-hotel", time: "11:45", note: "回酒店取行李" },
+        { poiId: "macau-airport", time: "12:15", note: "抵达澳门机场，14:00 航班返程" }
+      ]
+    }
+  },
+  foodieSvt: {
+    label: "🍜 吃货老字号+SVT深度打卡版（暴走美食线）",
+    days: {
+      1: [
+        { poiId: "macau-airport", time: "12:30", note: "落地澳门机场，前往君怡酒店" },
+        { poiId: "grandview-hotel", time: "13:30", note: "办理入住" },
+        { poiId: "prem1er-bar", time: "14:30", note: "官也街佳酿 PREM1ER（SVT 次人打卡第一站）" },
+        { poiId: "galaxy-arena", time: "17:30", note: "银河综艺馆看 SVT 演唱会" },
+        { poiId: "cunha-street", time: "22:00", note: "官也街大排档夜宵" }
+      ],
+      2: [
+        { poiId: "ma-heng-hong", time: "09:30", note: "早茶/早餐：马庆康南天咖啡室（黯然销魂饭、西多脆脆）" },
+        { poiId: "san-hong-fat", time: "11:00", note: "顺路打卡新鸿发咖啡美食或雅廉访金利食店" },
+        { poiId: "ruins-st-paul", time: "13:00", note: "大三巴牌坊 + DINO 汉堡 + 摇铃鸡尾酒" },
+        { poiId: "sao-domingos", time: "14:30", note: "板樟堂巷 → 葡文书局 → 市政署大楼 → 议事亭前地" },
+        { poiId: "bricks-coffee", time: "16:30", note: "疯堂斜巷 Bricks Coffee 水泥咖啡门口台阶拍照" },
+        { poiId: "kuen-kei-congee", time: "19:00", note: "沙梨头权记骨粥 / 兰香阁晚餐，再回氹仔" }
+      ],
+      3: [
+        { poiId: "grandview-hotel", time: "09:00", note: "退房寄行李" },
+        { poiId: "the-13-hotel", time: "09:45", note: "十三皇宫早茶（2人100+吃出片茶点）" },
+        { poiId: "grandview-hotel", time: "11:45", note: "回君怡酒店取行李" },
+        { poiId: "macau-airport", time: "12:15", note: "抵达澳门机场，14:00 起飞" }
+      ]
+    }
   }
 };

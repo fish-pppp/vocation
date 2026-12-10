@@ -99,6 +99,10 @@ body {
   margin-bottom: 10px;
 }
 
+.view-tabs.three-tabs {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
 .tab-btn {
   border: none;
   background: transparent;
@@ -547,6 +551,232 @@ body {
   padding: 36px 16px;
   color: var(--text-secondary);
   font-size: 13px;
+}
+
+/* Itinerary Planner */
+.itinerary-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.day-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.day-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 7px 6px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.day-btn .day-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.day-btn .day-sub {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  margin-top: 1px;
+}
+
+.day-btn.active {
+  border-color: var(--xhs-red);
+  background: var(--xhs-red-soft);
+}
+
+.day-btn.active .day-name {
+  color: var(--xhs-red);
+}
+
+.preset-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preset-select {
+  flex: 1;
+  min-width: 150px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12.5px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.itin-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.itin-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.itin-btn.primary {
+  background: var(--xhs-red);
+  border-color: var(--xhs-red);
+  color: #fff;
+}
+
+.itin-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.itin-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.itin-step-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--xhs-red);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.itin-time-input {
+  width: 72px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.itin-place-btn {
+  flex: 1;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.itin-place-btn:hover {
+  color: var(--xhs-red);
+}
+
+.itin-ctrl-group {
+  display: flex;
+  gap: 3px;
+}
+
+.itin-mini-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.itin-mini-btn:hover {
+  border-color: var(--xhs-red);
+  color: var(--xhs-red);
+}
+
+.itin-note-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #374151;
+  background: #fafafa;
+}
+
+.itin-note-input:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--xhs-red);
+  background: #fff;
+}
+
+.itin-add-box {
+  border: 1px dashed #fda4af;
+  background: #fff9fa;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.itin-add-row {
+  display: flex;
+  gap: 6px;
+}
+
+.itin-add-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12.5px;
+  background: #fff;
+}
+
+.add-to-day-btn {
+  border: 1px solid #fecdd3;
+  background: #fff5f6;
+  color: #be123c;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-to-day-btn:hover {
+  background: #ffe4e6;
 }
 
 .mobile-toggle-btn,
