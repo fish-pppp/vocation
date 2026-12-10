@@ -63,6 +63,23 @@
   const clearSearchBtn = document.getElementById("clear-search");
   const nodeFiltersEl = document.getElementById("node-filters");
   const mobileToggleBtn = document.getElementById("mobile-toggle-btn");
+  const sheetHandle = document.getElementById("sheet-handle");
+  const sheetHandleText = document.getElementById("sheet-handle-text");
+
+  function syncMobileSheetLabel() {
+    if (!sheetHandleText) return;
+    const isCollapsed = sidebar.classList.contains("collapsed");
+    if (isCollapsed) {
+      sheetHandleText.textContent = `📍 展开节点与笔记 (${MACAU_POIS.length} 个点位)`;
+    } else {
+      sheetHandleText.textContent = "🗺️ 收起列表 · 查看地图";
+    }
+  }
+
+  if (window.innerWidth <= 820) {
+    sidebar.classList.add("collapsed");
+  }
+  syncMobileSheetLabel();
 
   nodeCountEl.textContent = String(MACAU_POIS.length);
 
@@ -166,6 +183,7 @@
 
     if (window.innerWidth <= 820) {
       sidebar.classList.add("collapsed");
+      syncMobileSheetLabel();
     }
   }
 
@@ -180,7 +198,7 @@
         title: poi.name
       });
       marker.bindPopup(buildPopupHtml(poi), {
-        maxWidth: 300,
+        maxWidth: window.innerWidth <= 820 ? 250 : 300,
         autoPanPaddingTopLeft: [20, 70]
       });
       marker.on("click", () => {
@@ -400,8 +418,25 @@
     map.flyTo([22.172, 113.553], 13, { duration: 0.6 });
   });
 
-  mobileToggleBtn.addEventListener("click", () => {
-    sidebar.classList.toggle("collapsed");
+  if (mobileToggleBtn) {
+    mobileToggleBtn.addEventListener("click", () => {
+      sidebar.classList.toggle("collapsed");
+      syncMobileSheetLabel();
+    });
+  }
+
+  if (sheetHandle) {
+    sheetHandle.addEventListener("click", () => {
+      sidebar.classList.toggle("collapsed");
+      syncMobileSheetLabel();
+    });
+  }
+
+  searchInput.addEventListener("focus", () => {
+    if (window.innerWidth <= 820 && sidebar.classList.contains("collapsed")) {
+      sidebar.classList.remove("collapsed");
+      syncMobileSheetLabel();
+    }
   });
 
   // Initial render
