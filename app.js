@@ -291,10 +291,34 @@
       .replaceAll('"', "&quot;");
   }
 
+  function getPoiImage(poi) {
+    if (poi.image) return poi.image;
+    for (const nid of poi.noteIds || []) {
+      const note = noteById[nid];
+      if (note && note.cover) return note.cover;
+    }
+    return "";
+  }
+
+  function openLightbox(src) {
+    if (!src) return;
+    const overlay = document.createElement("div");
+    overlay.className = "img-lightbox";
+    overlay.innerHTML = `<img src="${escapeHtml(src)}" alt="" referrerpolicy="no-referrer" />`;
+    overlay.addEventListener("click", () => overlay.remove());
+    document.body.appendChild(overlay);
+  }
+
+  window.__openXhsLightbox = openLightbox;
+
   function buildPopupHtml(poi) {
     const amapUrl = amapUrlFor(poi);
     const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}`;
     const planned = daysForPoi(poi.id);
+    const imgUrl = getPoiImage(poi);
+    const coverHtml = imgUrl
+      ? `<img class="popup-cover" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(poi.name)}" referrerpolicy="no-referrer" onclick="window.__openXhsLightbox('${escapeHtml(imgUrl)}')" onerror="this.style.display='none'" />`
+      : "";
     const noteLinks = poi.noteIds
       .map((nid, idx) => {
         const note = noteById[nid];
@@ -305,6 +329,7 @@
 
     return `
       <div class="popup-box">
+        ${coverHtml}
         <h3>${CATEGORY_EMOJI[poi.category] || "📍"} ${escapeHtml(poi.name)}</h3>
         <div class="popup-addr">${escapeHtml(poi.areaLabel)} · ${escapeHtml(poi.address)}</div>
         <div class="popup-desc">${escapeHtml(poi.desc)}</div>
@@ -542,14 +567,23 @@
             ? `<button type="button" class="add-to-day-btn added" data-open-plan="${poi.id}">已在 Day ${state.activeDay}</button>`
             : `<button type="button" class="add-to-day-btn" data-add-poi="${poi.id}">+ 加入 Day ${state.activeDay}</button>`;
           const elsewhereNote = elsewhere.length ? `<span class="on-plan-note">也在 Day ${elsewhere.join("、")}</span>` : "";
+          const imgUrl = getPoiImage(poi);
+          const thumbHtml = imgUrl
+            ? `<img class="node-thumb" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(poi.name)}" loading="lazy" referrerpolicy="no-referrer" onclick="event.stopPropagation(); window.__openXhsLightbox('${escapeHtml(imgUrl)}')" onerror="this.style.display='none'" />`
+            : "";
           return `
             <article class="node-card ${isSelected}" data-poi-id="${poi.id}">
-              <div class="card-top">
-                <h3 class="node-title">${CATEGORY_EMOJI[poi.category] || "📍"} ${escapeHtml(poi.name)}</h3>
-                <span class="cat-pill ${poi.category}">${escapeHtml(poi.categoryLabel)}</span>
+              <div class="node-card-inner">
+                <div class="node-card-main">
+                  <div class="card-top">
+                    <h3 class="node-title">${CATEGORY_EMOJI[poi.category] || "📍"} ${escapeHtml(poi.name)}</h3>
+                    <span class="cat-pill ${poi.category}">${escapeHtml(poi.categoryLabel)}</span>
+                  </div>
+                  <div class="node-meta">${escapeHtml(poi.areaLabel)} · ${escapeHtml(poi.address)}</div>
+                  <p class="node-desc">${escapeHtml(poi.desc)}</p>
+                </div>
+                ${thumbHtml}
               </div>
-              <div class="node-meta">${escapeHtml(poi.areaLabel)} · ${escapeHtml(poi.address)}</div>
-              <p class="node-desc">${escapeHtml(poi.desc)}</p>
               <div class="node-sources">
                 ${addControl}
                 ${elsewhereNote}

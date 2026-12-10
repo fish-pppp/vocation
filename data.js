@@ -6,7 +6,7 @@ const XHS_NOTES = [
     likes: "1343",
     date: "11-03",
     url: "https://www.xiaohongshu.com/explore/6ae9baea000000000f01ee8a?xsec_token=ABU7Q7OS2FuHBUAKhEMBZ5b7iGsml1DQ7uCetWTje1PRE=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/bc2c4ecdb7868aaafbce1e0d357eb70e/1040g2sg3273u8dkamee05nh6nlu08avgacnast0!nc_n_webp_mw_1",
+    cover: "./images/6ae9baea000000000f01ee8a.webp",
     desc: "#攻略 #澳门 #路环 #徒步 #周末 #蛋挞（评论提到辉记餐厅）",
     poiIds: ["coloane-village", "lord-stows"]
   },
@@ -17,7 +17,7 @@ const XHS_NOTES = [
     likes: "2247",
     date: "11-13 广东",
     url: "https://www.xiaohongshu.com/explore/6af67e86000000001603eb10?xsec_token=ABN3d6E_KC3uEtvIC7keT6n06i_SfEkXGNmshvM_XgvDY=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/daebd2ba8b0ecf04896a64f061a9efd4/1040g008327gcr7b06q005ndqjmeg8mgkj82gap0!nc_n_webp_mw_1",
+    cover: "./images/6af67e86000000001603eb10.webp",
     desc: "半岛人文历史路线 + 氹仔酒店圣诞装置路线，不走回头路串联 20+ 点位。",
     poiIds: [
       "wanzai-port", "inner-harbour", "fulong-street", "iam-building", "senado-square",
@@ -35,7 +35,7 @@ const XHS_NOTES = [
     likes: "423",
     date: "11-19 北京",
     url: "https://www.xiaohongshu.com/explore/6afed4a8000000002b01df0e?xsec_token=AB3X-5r_A5lZmSLDmPh1jUwxfHwFiuKHQrmgydzvIGvZQ=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/8fe4a818450fe00373433854bc08aae2/notes_pre_post/1040g3k0327ofs2lbmq005o3t2j3g876ovpav8p0!nc_n_webp_mw_1",
+    cover: "./images/6afed4a8000000002b01df0e.webp",
     desc: "自费分享澳门美食必吃榜，含百乐门捞面、金利食店等 18 家老店。",
     poiIds: ["paramount-noodles", "kam-lei"]
   },
@@ -46,7 +46,7 @@ const XHS_NOTES = [
     likes: "3.1万",
     date: "11-07",
     url: "https://www.xiaohongshu.com/explore/6aef036b000000000e037d1e?xsec_token=ABkmY90j3X-BE-YN-J9ooQvrZO0Lr4olT8AXypBpTQu3I=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/a59cc7b4d80a8459e6d53406a026f2b8/1040g2sg32793blds7ge04a395g00mlv7i0ufjio!nc_n_webp_mw_1",
+    cover: "./images/6aef036b000000000e037d1e.webp",
     desc: "含兰香阁、权记骨粥、马庆康南天咖啡室、新鸿发咖啡美食等老字号。",
     poiIds: ["lan-heung-kok", "kuen-kei-congee", "ma-heng-hong", "san-hong-fat"]
   },
@@ -57,7 +57,7 @@ const XHS_NOTES = [
     likes: "9463",
     date: "09-28",
     url: "https://www.xiaohongshu.com/explore/6aba6253000000001b01fe50?xsec_token=AB18z6fTd9ZH_gGwJu2rRpWwqkS23VtZPSIPqYpK_GVig=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/0e054479bdb21cdd69d65fe8a90f5eb2/1040g2sg325lmel4q56e04a2slr0q94ar240q7ug!nc_n_webp_mw_1",
+    cover: "./images/6aba6253000000001b01fe50.webp",
     desc: "本地司机强推去路环安德鲁本店吃正宗葡式蛋挞（对比官也街分店）。",
     poiIds: ["lord-stows", "cunha-street"]
   },
@@ -68,7 +68,7 @@ const XHS_NOTES = [
     likes: "288",
     date: "11-13 广东",
     url: "https://www.xiaohongshu.com/explore/6af5e751000000002b03fc34?xsec_token=ABetE1ZfXwtUT3uPo4iuld5qpzlCq1zT40TmEBO68kZkY=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/607ed01930608669ed1ebfc6c9e5148f/1040g008327fqmrqh766g5ps3bu5i7r3lifohp78!nc_n_webp_mw_1",
+    cover: "./images/6af5e751000000002b03fc34.webp",
     desc: "#克拉 #seventeen #jxj澳门 演唱会相关。",
     poiIds: ["galaxy-arena"]
   },
@@ -79,7 +79,7 @@ const XHS_NOTES = [
     likes: "3845",
     date: "3天前 广东",
     url: "https://www.xiaohongshu.com/explore/6b13c978000000002a00e067?xsec_token=ABC74iO8MnlMrvkjuonk1eiB2Naqoj5mxY8zz38wkjAO0=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/12dc3a9437e9462a95ca2cf86d748de5/1040g008328d0cst4n6005o7bm8m09d6rm9b4b8g!nc_n_webp_mw_1",
+    cover: "./images/6b13c978000000002a00e067.webp",
     desc: "十三皇宫（十三第酒店）2人100+早茶茶点，奢华出片。",
     poiIds: ["the-13-hotel"]
   },
@@ -90,7 +90,7 @@ const XHS_NOTES = [
     likes: "2198",
     date: "7天前 陕西",
     url: "https://www.xiaohongshu.com/explore/6b0f85fa0000000020036a93?xsec_token=AB7WWIj8uGJTWkwarzshhdiwelqWafH0xHg6PNeBhJuyk=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/b25ff733e5e3be836d0043c528ab3c48/1040g0083288r9ier78705og7v5s8de71ojtokh8!nc_n_webp_mw_1",
+    cover: "./images/6b0f85fa0000000020036a93.webp",
     desc: "第一次去澳门必看避坑指南（货币、流量、交通、口岸等）。",
     poiIds: ["ruins-st-paul"]
   },
@@ -101,7 +101,7 @@ const XHS_NOTES = [
     likes: "739",
     date: "11-14 广东",
     url: "https://www.xiaohongshu.com/explore/6af85aca000000001803b0cb?xsec_token=ABckf9u_hMD-4ttPz5CVohL9gGAAL5fxy1PeIF8zdXGc4=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/9bf2ab37cce8d5e3dd4f281607da0499/1040g2sg327i78hoemq0048lf5mvbg49qnsc9350!nc_n_webp_mw_1",
+    cover: "./images/6af85aca000000001803b0cb.webp",
     desc: "银河看完演唱会去官也街附近吃广东鸡煲大排档。",
     poiIds: ["galaxy-arena", "cunha-street"]
   },
@@ -112,7 +112,7 @@ const XHS_NOTES = [
     likes: "1242",
     date: "10-30",
     url: "https://www.xiaohongshu.com/explore/6ae4ad95000000000602e194?xsec_token=ABGLo1HiLwhLrN3ARUmeLYQy7NmUUZFJVPaeCWe4N3Xlw=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/880af81f316f21294009bcdd00abe16a/1040g008326v0a0sk780046184t5g6733uv0ros8!nc_n_webp_mw_1",
+    cover: "./images/6ae4ad95000000000602e194.webp",
     desc: "澳门美高梅圣诞树打卡机位分享。",
     poiIds: ["mgm-macau"]
   },
@@ -123,7 +123,7 @@ const XHS_NOTES = [
     likes: "275",
     date: "01-04",
     url: "https://www.xiaohongshu.com/explore/695a41ff000000001e025e73?xsec_token=AB2rP4PkjUuwQW6GeIKn_RumO3ks5yhG0w29j5-xjlyGA=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/e1173901abc569cc5792939ad9834483/note_pre_post_uhdr/1040g3r831qtqknag7ubg4a0h7l2emnj1025fif0!nc_n_webp_mw_1",
+    cover: "./images/695a41ff000000001e025e73.webp",
     desc: "大堂街炸鸡 + 大三巴背后巷子里的糯米糍与咖啡店。",
     poiIds: ["cathedral-chicken", "ruins-st-paul"]
   },
@@ -134,7 +134,7 @@ const XHS_NOTES = [
     likes: "225",
     date: "11-16 广东",
     url: "https://www.xiaohongshu.com/explore/6afa79d0000000002c00c5d6?xsec_token=AB6jdSZkOy22V8iHyKcQTC0lv3GwwTrLVjQSeUuZ1XWHI=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/5b28ea6c0fb29eead5a0b9adcff4cf44/notes_pre_post/1040g3k8327k97rt4n0bg5noiralg8ld7dkvopuo!nc_n_webp_mw_1",
+    cover: "./images/6afa79d0000000002c00c5d6.webp",
     desc: "Gorilla Store（美丽街）、at home living store（医院后街）、the place 饮品。",
     poiIds: ["at-home-living", "gorilla-store"]
   },
@@ -145,7 +145,7 @@ const XHS_NOTES = [
     likes: "183",
     date: "11-04",
     url: "https://www.xiaohongshu.com/explore/6aeb2a75000000001f01450a?xsec_token=ABHTN5Nl4bxnGLRmNTIzLMgnolOI933-5mJt3s46byZb4=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/135454e2a7d9d557ac5dae8fdbe8204c/1040g0083275b4lpcn00040nn3afcre3iidotkv8!nc_n_webp_mw_1",
+    cover: "./images/6aeb2a75000000001f01450a.webp",
     desc: "议事亭前地、板樟堂巷、葡文书局、疯堂中斜巷、大三巴、DINO汉堡。",
     poiIds: ["senado-square", "sao-domingos", "livraria-portuguesa", "st-lazarus", "ruins-st-paul", "dino-burger"]
   },
@@ -156,7 +156,7 @@ const XHS_NOTES = [
     likes: "469",
     date: "11-02",
     url: "https://www.xiaohongshu.com/explore/6ae86d0a000000003602f735?xsec_token=ABd4QTmlxZEnk5BVSZlei80_ck8tu882IeqqE9TBU6JEc=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/716df5195b5d6f68482bd337c0f006de/1040g2sg3272lho0j6q7g5pfhaf6h9930aqa7hj0!nc_n_webp_mw_1",
+    cover: "./images/6ae86d0a000000003602f735.webp",
     desc: "每天 17:43 巴黎人酒店大堂免费开酩悦香槟活动。",
     poiIds: ["parisian"]
   },
@@ -167,7 +167,7 @@ const XHS_NOTES = [
     likes: "236",
     date: "11-13 广东",
     url: "https://www.xiaohongshu.com/explore/6af6ea2f000000002a01297f?xsec_token=ABN3d6E_KC3uEtvIC7keT6n1Umjsme45dNYtsEAmC-xMI=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/43b4bb2f3bc0f3adc4d0c5b3f33b775e/1040g008327gpb18g76004a7g6giaqfimkplghc0!nc_n_webp_mw_1",
+    cover: "./images/6af6ea2f000000002a01297f.webp",
     desc: "甜辣口招牌麻辣锅，适合一二人食的澳门台式小火锅。",
     poiIds: ["senado-square"]
   },
@@ -178,7 +178,7 @@ const XHS_NOTES = [
     likes: "124",
     date: "11-15 广东",
     url: "https://www.xiaohongshu.com/explore/6af9a43e000000001802cb45?xsec_token=ABbYgqMANs3JB6c5zq31wFh26YeHgQleZRCke2UpPFiHs=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/e1af73b5a43bccefa8a68f990c951ac8/1040g2sg327jfbq0e7ge049uqv9c2bjbt8g1ieho!nc_n_webp_mw_1",
+    cover: "./images/6af9a43e000000001802cb45.webp",
     desc: "澳门葡国菜宝藏餐厅推荐。",
     poiIds: ["cunha-street"]
   },
@@ -189,7 +189,7 @@ const XHS_NOTES = [
     likes: "372",
     date: "11-26 广东",
     url: "https://www.xiaohongshu.com/explore/6b085698000000002b03424a?xsec_token=ABaV4maDaPmS-Ash2C4nnftmahp0s4uZfOapNGdxUFvws=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/29d5a9bc724462cc61ee3496d5237a15/1040g2sg3281qlaglmc7049bjl5nhn94skagj360!nc_n_webp_mw_1",
+    cover: "./images/6b085698000000002b03424a.webp",
     desc: "王子冰室软壳蟹汉堡（作者在评论确认）。",
     poiIds: ["prince-cafe"]
   },
@@ -200,7 +200,7 @@ const XHS_NOTES = [
     likes: "235",
     date: "08-30",
     url: "https://www.xiaohongshu.com/explore/6a9402fb00000000250265a8?xsec_token=ABVMAOYWrya_8-WcPC6zazg9mhlZtjDtG3JOR85dXtos8=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/37045a1d4a2786de8f310864a6b78e59/notes_pre_post/1040g3k8324g7iht8nu8g400rejcn73hj9qhfs8g!nc_n_webp_mw_1",
+    cover: "./images/6a9402fb00000000250265a8.webp",
     desc: "Snoopy 主题小店吃蛋挞。",
     poiIds: ["cunha-street"]
   },
@@ -211,7 +211,7 @@ const XHS_NOTES = [
     likes: "180",
     date: "11-29 北京",
     url: "https://www.xiaohongshu.com/explore/6b0c0045000000001803885a?xsec_token=AB4X-FT1IpJEObxPS1ZFLAEIIu-oChcIZAsoO7H5LOIDI=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/cee8becf9bbea20e158ac3a17adc48cc/1040g2sg3285d6urlmqkg5os0f6snqp44qqtmb78!nc_n_webp_mw_1",
+    cover: "./images/6b0c0045000000001803885a.webp",
     desc: "纯体验赌场玩法讨论，评论提及美高梅、银河。",
     poiIds: ["mgm-macau", "galaxy-macau"]
   },
@@ -222,7 +222,7 @@ const XHS_NOTES = [
     likes: "1250",
     date: "11-07",
     url: "https://www.xiaohongshu.com/explore/6aee9246000000000602e218?xsec_token=ABuHLcTnLgnpnG1jpw-2qL7OdTH19GpNLDgZb_xdzpNsA=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/5b00686a2d7c0c626f11e8548e644c63/1040g0083278lj6q06e005n9ujov461et46c6lk0!nc_n_webp_mw_1",
+    cover: "./images/6aee9246000000000602e218.webp",
     desc: "大三巴附近摇铃买鸡尾酒 30 MOP，杯子可带走拍照。",
     poiIds: ["ruins-st-paul"]
   },
@@ -233,7 +233,7 @@ const XHS_NOTES = [
     likes: "1339",
     date: "09-28",
     url: "https://www.xiaohongshu.com/explore/6aba3300000000001a02019f?xsec_token=AB18z6fTd9ZH_gGwJu2rRpW1YSH9RJQ1hJro-Rb3v1CzU=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/684f23a328d4aeb50389ed9212025b2d/1040g2sg325lmfd1rk4bg5pjdm1uhorth8muiiqo!nc_n_webp_mw_1",
+    cover: "./images/6aba3300000000001a02019f.webp",
     desc: "佳酿PREM1ER、大炮台小桥、DINO汉堡、市政署、板樟堂巷、葡文书局、仁慈堂、Bricks Coffee、澳门塔。",
     poiIds: [
       "prem1er-bar", "mount-fortress", "dino-burger", "iam-building",
@@ -247,7 +247,7 @@ const XHS_NOTES = [
     likes: "273",
     date: "11-18 浙江",
     url: "https://www.xiaohongshu.com/explore/6afd9ae2000000002b00019b?xsec_token=ABN549s6y2fONZWi1iylmiSQbC7SgRGc9MBAhWc-ChLco=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/d51d915c4b5a97794d2660426fffdac5/notes_pre_post/1040g3k0327nbbbu56i005o12kt80bp4sgj0j12o!nc_n_webp_mw_1",
+    cover: "./images/6afd9ae2000000002b00019b.webp",
     desc: "银河综艺馆演唱会相关。",
     poiIds: ["galaxy-arena"]
   },
@@ -258,7 +258,7 @@ const XHS_NOTES = [
     likes: "185",
     date: "11-18 北京",
     url: "https://www.xiaohongshu.com/explore/6afd1cbe000000002a01153d?xsec_token=ABN549s6y2fONZWi1iylmiSZxqn9KGR0bCkHE9V-3shJ0=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/57539b6bd778521969315970b10ea1b0/1040g2sg327mrrskdn00048rtnfka72c7n072kjo!nc_n_webp_mw_1",
+    cover: "./images/6afd1cbe000000002a01153d.webp",
     desc: "澳门三丽鸥 / Hello Kitty 购物补货情报。",
     poiIds: ["senado-square"]
   },
@@ -269,7 +269,7 @@ const XHS_NOTES = [
     likes: "2233",
     date: "11-07",
     url: "https://www.xiaohongshu.com/explore/6aeeee4f0000000014028e35?xsec_token=ABuHLcTnLgnpnG1jpw-2qL7BbTTIEzXa5_dQHZ_cYXN0Q=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/76d5a0f7d3ca321ad7bd9e0032327102/1040g00832790obs76g005o413jpg8l7t6v1tfbo!nc_n_webp_mw_1",
+    cover: "./images/6aeeee4f0000000014028e35.webp",
     desc: "咖啡佬（佑汉街市二楼熟食区），菠萝油猪扒包，距关闸步行约10分钟。",
     poiIds: ["ka-fei-lo"]
   },
@@ -280,7 +280,7 @@ const XHS_NOTES = [
     likes: "1686",
     date: "10-21",
     url: "https://www.xiaohongshu.com/explore/6ad88370000000002c014be4?xsec_token=ABKfX0cy3fyDi1qv7ccIG4Qb4HclRAujA0mX4TLNd6dWs=&xsec_source=pc_feed",
-    cover: "https://sns-webpic-qc.xhscdn.com/202612100028/13945d4f10c967f531bd68dfba3ce371/1040g2sg326j413ob5g005ojp0qg5bduiahuscv0!nc_n_webp_mw_1",
+    cover: "./images/6ad88370000000002c014be4.webp",
     desc: "粉色车→巴黎人，蓝色车→威尼斯人（步行至官也街），米色车→永利皇宫缆车。",
     poiIds: ["parisian", "venetian", "wynn-palace", "cunha-street"]
   }
