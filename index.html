@@ -10,7 +10,12 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -24,7 +29,7 @@
           <div class="brand-badge">XHS</div>
           <div>
             <h1>澳门11 · 收藏地图</h1>
-            <p class="subtitle">会飞的鱼的小红书收藏夹 · 25 篇笔记 · <span id="node-count">0</span> 个地图节点</p>
+            <p class="subtitle" id="result-count" aria-live="polite">25 篇笔记 · 52 个地图节点</p>
           </div>
         </div>
 
@@ -36,7 +41,7 @@
             📅 行程表
           </button>
           <button class="tab-btn" data-tab="notes" role="tab" aria-selected="false">
-            📕 笔记 (25)
+            📕 笔记 (<span id="note-tab-count">25</span>)
           </button>
         </div>
 
@@ -86,7 +91,7 @@
           <button class="route-btn" data-route="peninsula">🎄 半岛圣诞线</button>
           <button class="route-btn" data-route="cotai">✨ 氹仔酒店线</button>
           <button class="route-btn" data-route="svt">💎 SVT 同款线</button>
-          <button class="route-btn" id="reset-view-btn" title="重置地图视野">🎯 全览</button>
+          <button class="route-btn" id="reset-view-btn" title="清除筛选并回到全览">🎯 全览</button>
         </div>
       </div>
 
@@ -94,6 +99,7 @@
         <div class="legend-item"><span class="dot myhotel"></span>我的酒店</div>
         <div class="legend-item"><span class="dot concert"></span>SVT演唱会</div>
         <div class="legend-item"><span class="dot casino"></span>赌场/娱乐场</div>
+        <div class="legend-item"><span class="dot hotel"></span>酒店</div>
         <div class="legend-item"><span class="dot food"></span>美食探店</div>
         <div class="legend-item"><span class="dot sight"></span>景点打卡</div>
         <div class="legend-item"><span class="dot shop"></span>文创选物</div>
@@ -101,6 +107,7 @@
       </div>
 
       <button class="mobile-toggle-btn" id="mobile-toggle-btn">📋 列表</button>
+      <div id="map-toast" class="map-toast hidden" role="status"></div>
     </main>
   </div>
 
@@ -109,7 +116,11 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="./data.js?v=5"></script>
-  <script src="./app.js?v=5"></script>
+  <script
+    src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"
+    crossorigin=""
+  ></script>
+  <script src="./data.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

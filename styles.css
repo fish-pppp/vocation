@@ -27,6 +27,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 .app-shell {
@@ -101,6 +102,12 @@ body {
 
 .view-tabs.three-tabs {
   grid-template-columns: 1fr 1fr 1fr;
+}
+
+.view-tabs.three-tabs .tab-btn {
+  padding: 7px 4px;
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 
 .tab-btn {
@@ -204,6 +211,7 @@ body {
 .sidebar-list {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -226,7 +234,8 @@ body {
   box-shadow: 0 4px 14px rgba(255, 36, 66, 0.08);
 }
 
-.node-card.selected {
+.node-card.selected,
+.note-card.selected {
   border-color: var(--xhs-red);
   background: #fff9fa;
   box-shadow: 0 4px 16px rgba(255, 36, 66, 0.14);
@@ -256,7 +265,7 @@ body {
 }
 
 .cat-pill.myhotel { background: linear-gradient(135deg, #e11d48, #f59e0b); }
-.cat-pill.concert { background: linear-gradient(135deg, #92a8d1, #f7cac9); color: #1f2329; }
+.cat-pill.concert { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
 .cat-pill.casino { background: #b45309; }
 .cat-pill.food { background: var(--food); }
 .cat-pill.sight { background: var(--sight); }
@@ -401,9 +410,9 @@ body {
 }
 
 .route-btn.active {
-  background: var(--xhs-red);
+  background: var(--route-color, var(--xhs-red));
   color: #fff;
-  border-color: var(--xhs-red);
+  border-color: var(--route-color, var(--xhs-red));
 }
 
 .map-legend {
@@ -445,6 +454,11 @@ body {
 .dot.shop { background: var(--shop); }
 .dot.transit { background: var(--transit); }
 
+.pin-icon {
+  background: none !important;
+  border: none !important;
+}
+
 .custom-pin {
   display: flex;
   align-items: center;
@@ -455,6 +469,57 @@ body {
   transform: rotate(-45deg);
   border: 2px solid #ffffff;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  transition: box-shadow 0.15s ease;
+}
+
+.leaflet-marker-icon.is-selected .custom-pin,
+.leaflet-marker-icon.is-highlighted .custom-pin {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--xhs-red), 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.leaflet-marker-icon.is-highlighted .custom-pin {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #7c3aed, 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.cluster-icon {
+  background: none !important;
+  border: none !important;
+}
+
+.cluster-bubble {
+  border-radius: 50%;
+  background: rgba(255, 36, 66, 0.94);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(255, 36, 66, 0.35);
+}
+
+.cluster-bubble.hot {
+  background: #7c3aed;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #7c3aed;
+}
+
+.map-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%);
+  z-index: 480;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(31, 35, 41, 0.92);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: var(--shadow);
 }
 
 .custom-pin.featured {
@@ -786,6 +851,7 @@ body {
 
 @media (max-width: 820px) {
   .sidebar {
+    will-change: transform;
     position: fixed;
     left: 0;
     right: 0;
@@ -923,5 +989,21 @@ body {
 
   .map-legend {
     display: none;
+  }
+
+  .map-toast {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .node-card,
+  .note-card,
+  .chip,
+  .tab-btn,
+  .route-btn,
+  .custom-pin {
+    transition: none !important;
   }
 }
