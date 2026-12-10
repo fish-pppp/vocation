@@ -164,13 +164,39 @@
     syncMobileSheetLabel();
   }
 
-  function showToast(text) {
+  let toastAction = null;
+
+  function showToast(text, action) {
     const toast = document.getElementById("map-toast");
     if (!toast) return;
+    toastAction = action || null;
     toast.textContent = text;
+    toast.classList.toggle("actionable", Boolean(action));
     toast.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.add("hidden"), 2400);
+    toastTimer = setTimeout(() => {
+      toast.classList.add("hidden");
+      toastAction = null;
+    }, action ? 4200 : 2400);
+  }
+
+  function daysForPoi(poiId) {
+    return [1, 2, 3].filter((day) => (state.itinerary[day] || []).some((item) => item.poiId === poiId));
+  }
+
+  function amapUrlFor(poi) {
+    return `https://uri.amap.com/marker?position=${poi.lng},${poi.lat}&name=${encodeURIComponent(poi.name)}`;
+  }
+
+  function syncPlanDayBar() {
+    const bar = document.getElementById("plan-day-bar");
+    if (!bar) return;
+    bar.classList.toggle("hidden", state.tab !== "nodes");
+    bar.querySelectorAll("[data-plan-day]").forEach((btn) => {
+      const on = Number(btn.dataset.planDay) === state.activeDay;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
   }
 
   function syncCounts() {
@@ -266,8 +292,9 @@
   }
 
   function buildPopupHtml(poi) {
-    const amapUrl = `https://uri.amap.com/marker?position=${poi.lng},${poi.lat}&name=${encodeURIComponent(poi.name)}`;
+    const amapUrl = amapUrlFor(poi);
     const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}`;
+    const planned = daysForPoi(poi.id);
     const noteLinks = poi.noteIds
       .map((nid, idx) => {
         const note = noteById[nid];
@@ -281,6 +308,7 @@
         <h3>${CATEGORY_EMOJI[poi.category] || "📍"} ${escapeHtml(poi.name)}</h3>
         <div class="popup-addr">${escapeHtml(poi.areaLabel)} · ${escapeHtml(poi.address)}</div>
         <div class="popup-desc">${escapeHtml(poi.desc)}</div>
+        ${planned.length ? `<div class="popup-plan">已排进 Day ${planned.join("、")}</div>` : ""}
         <div class="popup-actions">
           <a class="popup-btn amap" href="${amapUrl}" target="_blank" rel="noopener">高德导航</a>
           <a class="popup-btn gmap" href="${gmapUrl}" target="_blank" rel="noopener">Google Maps</a>
@@ -492,6 +520,7 @@
         sidebarList.innerHTML = `<div class="empty-state">没有找到匹配的地图节点，试试清空搜索或切换筛选条件。</div>`;
         syncCounts();
         syncMobileSheetLabel();
+        syncPlanDayBar();
         return;
       }
 
@@ -506,6 +535,13 @@
             })
             .join("");
 
+          const planned = daysForPoi(poi.id);
+          const onThisDay = planned.includes(state.activeDay);
+          const elsewhere = planned.filter((day) => day !== state.activeDay);
+          const addControl = onThisDay
+            ? `<button type="button" class="add-to-day-btn added" data-open-plan="${poi.id}">已在 Day ${state.activeDay}</button>`
+            : `<button type="button" class="add-to-day-btn" data-add-poi="${poi.id}">+ 加入 Day ${state.activeDay}</button>`;
+          const elsewhereNote = elsewhere.length ? `<span class="on-plan-note">也在 Day ${elsewhere.join("、")}</span>` : "";
           return `
             <article class="node-card ${isSelected}" data-poi-id="${poi.id}">
               <div class="card-top">
@@ -515,7 +551,9 @@
               <div class="node-meta">${escapeHtml(poi.areaLabel)} · ${escapeHtml(poi.address)}</div>
               <p class="node-desc">${escapeHtml(poi.desc)}</p>
               <div class="node-sources">
-                <button class="add-to-day-btn" data-add-poi="${poi.id}">+ 加入 Day ${state.activeDay}</button>
+                ${addControl}
+                ${elsewhereNote}
+                <a class="source-link nav-link" href="${amapUrlFor(poi)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">高德导航</a>
                 ${noteLinks}
               </div>
             </article>
@@ -533,6 +571,7 @@
         sidebarList.innerHTML = `<div class="empty-state">没有找到匹配的收藏笔记。</div>`;
         syncCounts();
         syncMobileSheetLabel();
+        syncPlanDayBar();
         return;
       }
 
@@ -570,6 +609,7 @@
     if (opts.scrollToSelected) scrollSelectedIntoView();
     syncCounts();
     syncMobileSheetLabel();
+    syncPlanDayBar();
   }
 
   const PLACE_TIMES = ["09:00", "12:30", "15:00", "18:30", "22:00", "待定"];
@@ -1091,6 +1131,26 @@
     }
   }
 
+  function selectTab(tab) {
+    if (state.tab === tab) {
+      renderSidebar();
+      return;
+    }
+    state.tab = tab;
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      const on = btn.dataset.tab === tab;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
+    });
+    sidebarList.scrollTop = 0;
+    if (tab !== "itinerary") renderMarkers();
+    if (isMobile()) {
+      sidebar.classList.remove("collapsed");
+    }
+    syncSearchPlaceholder();
+    renderSidebar();
+  }
+
   function forgetTransientPins() {
     state.pinnedPoiId = null;
     state.highlightedPoiIds = [];
@@ -1111,20 +1171,26 @@
   // Event listeners
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const next = btn.dataset.tab;
-      if (next === state.tab) return;
-      state.tab = next;
+      if (btn.dataset.tab === state.tab) return;
       forgetTransientPins();
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        const isActive = b === btn;
-        b.classList.toggle("active", isActive);
-        b.setAttribute("aria-selected", String(isActive));
-      });
-      sidebarList.scrollTop = 0;
-      if (next !== "itinerary") renderMarkers();
-      syncSearchPlaceholder();
-      renderSidebar();
+      selectTab(btn.dataset.tab);
     });
+  });
+
+  document.querySelectorAll("[data-plan-day]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeDay = Number(btn.dataset.planDay);
+      syncPlanDayBar();
+      if (state.tab === "nodes") renderSidebar({ preserveScroll: true });
+    });
+  });
+
+  document.getElementById("map-toast").addEventListener("click", () => {
+    if (!toastAction) return;
+    const action = toastAction;
+    toastAction = null;
+    document.getElementById("map-toast").classList.add("hidden");
+    action();
   });
 
   document.querySelectorAll("#area-filters .chip").forEach((chip) => {
@@ -1199,17 +1265,24 @@
 
   sidebarList.addEventListener("click", (event) => {
     if (event.target.closest("a, input, select, textarea")) return;
+    const openPlan = event.target.closest("[data-open-plan]");
+    if (openPlan) {
+      const poiId = openPlan.dataset.openPlan;
+      highlightStopIdx = (state.itinerary[state.activeDay] || []).findIndex((item) => item.poiId === poiId);
+      selectTab("itinerary");
+      return;
+    }
     const addBtn = event.target.closest("[data-add-poi]");
     if (addBtn) {
       const poiId = addBtn.dataset.addPoi;
       const added = addStop(poiId);
-      addBtn.textContent = added ? `✓ 已加入 Day ${state.activeDay}` : "已在当天";
-      showToast(added
-        ? `已加入 Day ${state.activeDay} · ${state.placeTime}`
-        : `Day ${state.activeDay} 里已经有这个地点`);
-      setTimeout(() => {
-        if (addBtn.isConnected) addBtn.textContent = `+ 加入 Day ${state.activeDay}`;
-      }, 1200);
+      const day = state.activeDay;
+      if (added) {
+        showToast(`已加入 Day ${day} · 查看行程`, () => selectTab("itinerary"));
+      } else {
+        showToast(`Day ${day} 里已经有这个地点`, () => selectTab("itinerary"));
+      }
+      renderSidebar({ preserveScroll: true });
       return;
     }
     const jump = event.target.closest("[data-jump-poi]");

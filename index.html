@@ -15,7 +15,7 @@
     href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
     crossorigin=""
   />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
@@ -75,6 +75,12 @@
             <button class="chip" data-category="shop">🛍️ 选物</button>
             <button class="chip" data-category="transit">🚌 交通/口岸</button>
           </div>
+          <div id="plan-day-bar" class="plan-day-bar">
+            <span class="plan-day-label">加入到</span>
+            <button type="button" class="plan-day active" data-plan-day="1">Day 1</button>
+            <button type="button" class="plan-day" data-plan-day="2">Day 2</button>
+            <button type="button" class="plan-day" data-plan-day="3">Day 3</button>
+          </div>
         </div>
       </header>
 
@@ -121,6 +127,6 @@
     crossorigin=""
   ></script>
   <script src="./data.js?v=6"></script>
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>
