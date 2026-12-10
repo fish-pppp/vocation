@@ -866,12 +866,16 @@ body {
     border-radius: 18px 18px 0 0;
     box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.16);
     transform: translateY(0);
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 600;
   }
 
   .sidebar.collapsed {
-    transform: translateY(calc(100% - 56px - env(safe-area-inset-bottom)));
+    transform: translateY(calc(100% - var(--sheet-peek, 64px)));
+  }
+
+  .sidebar.dragging {
+    transition: none !important;
   }
 
   .sheet-handle {
@@ -886,9 +890,12 @@ body {
     border: none;
     background: var(--surface);
     border-radius: 18px 18px 0 0;
-    cursor: pointer;
+    cursor: grab;
     flex-shrink: 0;
     border-bottom: 1px solid var(--border);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .sheet-grip {
@@ -934,6 +941,9 @@ body {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     padding-bottom: 2px;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
   }
 
   .filter-row::-webkit-scrollbar {
@@ -943,11 +953,14 @@ body {
   .chip {
     flex-shrink: 0;
     padding: 5px 11px;
+    scroll-snap-align: start;
   }
 
   .sidebar-list {
     padding: 10px 12px calc(18px + env(safe-area-inset-bottom));
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: none;
+    touch-action: pan-y;
   }
 
   .map-floating-controls {
@@ -966,6 +979,9 @@ body {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     padding: 5px 8px;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
   }
 
   .route-panel::-webkit-scrollbar {
@@ -980,6 +996,8 @@ body {
     flex-shrink: 0;
     padding: 5px 9px;
     font-size: 12px;
+    scroll-snap-align: start;
+    touch-action: manipulation;
   }
 
   .popup-box {

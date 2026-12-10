@@ -1052,24 +1052,128 @@
     resizeTimer = setTimeout(() => {
       const mobile = isMobile();
       if (mobile && !wasMobile) sidebar.classList.add("collapsed");
-      if (!mobile) sidebar.classList.remove("collapsed");
+      if (!mobile) {
+        sidebar.classList.remove("collapsed");
+        sidebar.style.transform = "";
+      }
       wasMobile = mobile;
+      if (mobile) sheetTravel();
       map.invalidateSize();
       syncMobileSheetLabel();
     }, 150);
   });
 
-  if (mobileToggleBtn) {
-    mobileToggleBtn.addEventListener("click", () => {
-      sidebar.classList.toggle("collapsed");
-      syncMobileSheetLabel();
-    });
+  function sheetTravel() {
+    const peek = sheetHandle ? sheetHandle.offsetHeight : 64;
+    if (peek > 0) sidebar.style.setProperty("--sheet-peek", `${Math.ceil(peek)}px`);
+    return Math.max(0, sidebar.offsetHeight - peek);
   }
 
-  if (sheetHandle) {
-    sheetHandle.addEventListener("click", () => {
-      sidebar.classList.toggle("collapsed");
-      syncMobileSheetLabel();
+  function snapSheet(collapse) {
+    sidebar.classList.remove("dragging");
+    sidebar.style.transition = "none";
+    sidebar.classList.toggle("collapsed", collapse);
+    sheetTravel();
+    sidebar.getBoundingClientRect();
+    sidebar.style.transition = "";
+    sidebar.style.transform = "";
+    syncMobileSheetLabel();
+  }
+
+  function bindSheetGestures() {
+    if (!sheetHandle) return;
+    let gesture = null;
+
+    function begin(startY, startOffset) {
+      gesture = {
+        startY,
+        startOffset,
+        offset: startOffset,
+        lastY: startY,
+        lastT: performance.now(),
+        velocity: 0,
+        moved: false
+      };
+      sidebar.classList.add("dragging");
+      sidebar.style.transform = `translateY(${startOffset}px)`;
+    }
+
+    function moveTo(clientY) {
+      if (!gesture) return;
+      const dy = clientY - gesture.startY;
+      if (Math.abs(dy) > 6) gesture.moved = true;
+      const max = sheetTravel();
+      const next = Math.min(max, Math.max(0, gesture.startOffset + dy));
+      const now = performance.now();
+      const dt = Math.max(1, now - gesture.lastT);
+      gesture.velocity = (clientY - gesture.lastY) / dt;
+      gesture.lastY = clientY;
+      gesture.lastT = now;
+      gesture.offset = next;
+      sidebar.style.transform = `translateY(${next}px)`;
+    }
+
+    function finish() {
+      if (!gesture) return;
+      const max = sheetTravel();
+      const { offset, moved, velocity } = gesture;
+      gesture = null;
+      if (!moved) {
+        snapSheet(!sidebar.classList.contains("collapsed"));
+        return;
+      }
+      const collapse = velocity > 0.55 || (velocity >= -0.25 && offset > max * 0.34);
+      snapSheet(collapse);
+    }
+
+    sheetHandle.addEventListener("pointerdown", (event) => {
+      if (!isMobile() || event.button > 0) return;
+      event.preventDefault();
+      const startOffset = sidebar.classList.contains("collapsed") ? sheetTravel() : 0;
+      begin(event.clientY, startOffset);
+      sheetHandle.setPointerCapture(event.pointerId);
+    });
+    sheetHandle.addEventListener("pointermove", (event) => {
+      if (!gesture || !sheetHandle.hasPointerCapture(event.pointerId)) return;
+      moveTo(event.clientY);
+    });
+    sheetHandle.addEventListener("pointerup", finish);
+    sheetHandle.addEventListener("pointercancel", finish);
+
+    let pull = null;
+    sidebarList.addEventListener("touchstart", (event) => {
+      if (!isMobile() || event.touches.length !== 1 || sidebar.classList.contains("collapsed")) return;
+      pull = { y: event.touches[0].clientY, active: false };
+    }, { passive: true });
+    sidebarList.addEventListener("touchmove", (event) => {
+      if (!pull || event.touches.length !== 1) return;
+      const y = event.touches[0].clientY;
+      const dy = y - pull.y;
+      if (!pull.active) {
+        if (sidebarList.scrollTop > 1 || dy < 10) return;
+        pull.active = true;
+        begin(pull.y, 0);
+      }
+      event.preventDefault();
+      moveTo(y);
+    }, { passive: false });
+    function endPull() {
+      if (!pull) return;
+      const active = pull.active;
+      pull = null;
+      if (active) finish();
+    }
+    sidebarList.addEventListener("touchend", endPull);
+    sidebarList.addEventListener("touchcancel", endPull);
+  }
+
+  bindSheetGestures();
+  if (isMobile()) sheetTravel();
+
+  if (mobileToggleBtn) {
+    mobileToggleBtn.addEventListener("click", () => {
+      if (!isMobile()) return;
+      snapSheet(!sidebar.classList.contains("collapsed"));
     });
   }
 
