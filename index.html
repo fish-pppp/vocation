@@ -10,7 +10,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -58,9 +58,12 @@
           </div>
           <div class="filter-row" id="category-filters">
             <button class="chip active" data-category="all">全部分类</button>
+            <button class="chip" data-category="myhotel">⭐ 我的酒店</button>
+            <button class="chip" data-category="concert">🎤 SVT演唱会</button>
+            <button class="chip" data-category="casino">🎰 赌场</button>
             <button class="chip" data-category="food">🍜 美食</button>
             <button class="chip" data-category="sight">📸 打卡</button>
-            <button class="chip" data-category="hotel">🏨 酒店/圣诞</button>
+            <button class="chip" data-category="hotel">🏨 酒店</button>
             <button class="chip" data-category="shop">🛍️ 选物</button>
             <button class="chip" data-category="transit">🚌 交通/口岸</button>
           </div>
@@ -76,6 +79,7 @@
       <div class="map-floating-controls">
         <div class="route-panel">
           <span class="panel-label">路线叠加</span>
+          <button class="route-btn" data-route="concert">🎤 君怡→银河看Con</button>
           <button class="route-btn" data-route="peninsula">🎄 半岛圣诞线</button>
           <button class="route-btn" data-route="cotai">✨ 氹仔酒店线</button>
           <button class="route-btn" data-route="svt">💎 SVT 同款线</button>
@@ -84,9 +88,11 @@
       </div>
 
       <div class="map-legend">
+        <div class="legend-item"><span class="dot myhotel"></span>我的酒店</div>
+        <div class="legend-item"><span class="dot concert"></span>SVT演唱会</div>
+        <div class="legend-item"><span class="dot casino"></span>赌场/娱乐场</div>
         <div class="legend-item"><span class="dot food"></span>美食探店</div>
         <div class="legend-item"><span class="dot sight"></span>景点打卡</div>
-        <div class="legend-item"><span class="dot hotel"></span>酒店/圣诞</div>
         <div class="legend-item"><span class="dot shop"></span>文创选物</div>
         <div class="legend-item"><span class="dot transit"></span>口岸交通</div>
       </div>
@@ -100,7 +106,7 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="./data.js?v=2"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./data.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

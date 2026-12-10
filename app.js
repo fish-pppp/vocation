@@ -1,5 +1,8 @@
 (function () {
   const CATEGORY_EMOJI = {
+    myhotel: "⭐",
+    concert: "🎤",
+    casino: "🎰",
     food: "🍜",
     sight: "📸",
     hotel: "🏨",
@@ -83,14 +86,16 @@
 
   nodeCountEl.textContent = String(MACAU_POIS.length);
 
-  function createPinIcon(category) {
-    const emoji = CATEGORY_EMOJI[category] || "📍";
+  function createPinIcon(poi) {
+    const emoji = CATEGORY_EMOJI[poi.category] || "📍";
+    const size = poi.featured ? 38 : 30;
+    const cls = poi.featured ? `custom-pin ${poi.category} featured` : `custom-pin ${poi.category}`;
     return L.divIcon({
       className: "",
-      html: `<div class="custom-pin ${category}"><span>${emoji}</span></div>`,
-      iconSize: [30, 30],
-      iconAnchor: [15, 30],
-      popupAnchor: [0, -28]
+      html: `<div class="${cls}"><span>${emoji}</span></div>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size],
+      popupAnchor: [0, -size + 2]
     });
   }
 
@@ -194,9 +199,18 @@
     const pois = getFilteredPois();
     pois.forEach((poi) => {
       const marker = L.marker([poi.lat, poi.lng], {
-        icon: createPinIcon(poi.category),
-        title: poi.name
+        icon: createPinIcon(poi),
+        title: poi.name,
+        zIndexOffset: poi.featured ? 1000 : 0
       });
+      if (poi.badgeLabel) {
+        marker.bindTooltip(poi.badgeLabel, {
+          permanent: true,
+          direction: "top",
+          className: "pin-label",
+          offset: [0, -36]
+        });
+      }
       marker.bindPopup(buildPopupHtml(poi), {
         maxWidth: window.innerWidth <= 820 ? 250 : 300,
         autoPanPaddingTopLeft: [20, 70]

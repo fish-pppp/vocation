@@ -287,6 +287,38 @@ const XHS_NOTES = [
 ];
 
 const MACAU_POIS = [
+  // 行程核心地标（我住的酒店 & SVT 演唱会）
+  {
+    id: "grandview-hotel",
+    name: "澳门君怡酒店（我住的酒店）",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "myhotel",
+    categoryLabel: "我的酒店",
+    featured: true,
+    badgeLabel: "⭐ 我住：君怡酒店",
+    lat: 22.15721,
+    lng: 113.55204,
+    address: "澳门氹仔柯维纳马路142号",
+    desc: "⭐ 我的住宿大本营！紧邻轻轨马会站，步行至银河综艺馆（SVT演唱会）约 10–12 分钟，步行至官也街约 8 分钟，楼下附近就是王子冰室。",
+    noteIds: []
+  },
+  {
+    id: "galaxy-arena",
+    name: "银河综艺馆（SVT演唱会）",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "concert",
+    categoryLabel: "SVT演唱会",
+    featured: true,
+    badgeLabel: "🎤 SVT：银河综艺馆",
+    lat: 22.1476,
+    lng: 113.5512,
+    address: "澳门路氹城澳门银河一期旁",
+    desc: "🎤 Seventeen / JxJ 演唱会场馆！距离君怡酒店直线约 1.1km，散场后可步行去官也街吃鸡煲大排档。",
+    noteIds: ["6af5e751000000002b03fc34", "6af85aca000000001803b0cb", "6afd9ae2000000002b00019b"]
+  },
+
   // 口岸 / 交通
   {
     id: "wanzai-port",
@@ -577,31 +609,44 @@ const MACAU_POIS = [
     noteIds: ["6af67e86000000001603eb10"]
   },
 
-  // 澳门半岛 - 新口岸 & 南湾
+  // 澳门半岛 - 新口岸 & 南湾（赌场娱乐场）
   {
-    id: "wynn-macau",
-    name: "永利澳门",
+    id: "grand-lisboa",
+    name: "新葡京娱乐场 / 酒店",
     area: "peninsula",
     areaLabel: "澳门半岛",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
+    lat: 22.19067,
+    lng: 113.54308,
+    address: "澳门葡京路",
+    desc: "澳门半岛最经典金色莲花地标赌场娱乐场，东望洋新街网红机位背景。",
+    noteIds: ["6af67e86000000001603eb10"]
+  },
+  {
+    id: "wynn-macau",
+    name: "永利澳门（娱乐场）",
+    area: "peninsula",
+    areaLabel: "澳门半岛",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1879,
     lng: 113.5469,
     address: "澳门仙德丽街",
-    desc: "半岛酒店圣诞打卡第一站，门口有表演湖与节日装置。",
+    desc: "半岛娱乐场与酒店圣诞打卡点，门口有表演湖与节日装置。",
     noteIds: ["6af67e86000000001603eb10"]
   },
   {
     id: "mgm-macau",
-    name: "澳门美高梅",
+    name: "澳门美高梅（娱乐场）",
     area: "peninsula",
     areaLabel: "澳门半岛",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1856,
     lng: 113.5478,
     address: "澳门外港新填海区孙逸仙大马路",
-    desc: "天幕广场必看巨型圣诞树！也适合 200 元预算体验娱乐场。",
+    desc: "娱乐场体验热门点（200元预算也可入场体验），天幕广场必看巨型圣诞树！",
     noteIds: ["6af67e86000000001603eb10", "6ae4ad95000000000602e194", "6b0c0045000000001803885a"]
   },
   {
@@ -779,119 +824,106 @@ const MACAU_POIS = [
   },
   {
     id: "galaxy-macau",
-    name: "澳门银河度假城",
+    name: "澳门银河度假城（娱乐场）",
     area: "taipa",
     areaLabel: "氹仔 / 路氹",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1489,
     lng: 113.5535,
     address: "澳门路氹城望德圣母湾大马路",
-    desc: "圣诞装置与免费发财车枢纽，200 元预算也可入场体验。",
+    desc: "路氹大型综合娱乐场与圣诞装置枢纽，200 元预算也可入场体验。",
     noteIds: ["6af67e86000000001603eb10", "6b0c0045000000001803885a"]
   },
   {
-    id: "galaxy-arena",
-    name: "银河综艺馆",
-    area: "taipa",
-    areaLabel: "氹仔 / 路氹",
-    category: "sight",
-    categoryLabel: "景点打卡",
-    lat: 22.1476,
-    lng: 113.5512,
-    address: "澳门路氹城澳门银河一期旁",
-    desc: "Seventeen / JxJ 演唱会场馆，散场后可步行去官也街吃鸡煲。",
-    noteIds: ["6af5e751000000002b03fc34", "6af85aca000000001803b0cb", "6afd9ae2000000002b00019b"]
-  },
-  {
     id: "venetian",
-    name: "澳门威尼斯人",
+    name: "澳门威尼斯人（娱乐场）",
     area: "taipa",
     areaLabel: "氹仔 / 路氹",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1478,
     lng: 113.5605,
     address: "澳门路氹金光大道望德圣母湾大马路",
-    desc: "蓝色免费发财车直达，室内大运河圣诞氛围浓，步行可达官也街。",
+    desc: "蓝色免费发财车直达，娱乐场+室内大运河圣诞氛围浓，步行可达官也街。",
     noteIds: ["6af67e86000000001603eb10", "6ad88370000000002c014be4"]
   },
   {
     id: "parisian",
-    name: "澳门巴黎人",
+    name: "澳门巴黎人（娱乐场）",
     area: "taipa",
     areaLabel: "氹仔 / 路氹",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1426,
     lng: 113.5624,
     address: "澳门路氹金光大道连贯公路",
-    desc: "粉色发财车直达！每天 17:43 大堂免费开酩悦香槟，倒挂圣诞树超好拍。",
+    desc: "粉色发财车直达！娱乐场+每天 17:43 大堂免费开酩悦香槟，倒挂圣诞树超好拍。",
     noteIds: ["6af67e86000000001603eb10", "6ae86d0a000000003602f735", "6ad88370000000002c014be4"]
   },
   {
     id: "studio-city",
-    name: "新濠影汇",
+    name: "新濠影汇（娱乐场）",
     area: "taipa",
     areaLabel: "氹仔 / 路氹",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1404,
     lng: 113.5612,
     address: "澳门路氹连贯公路",
-    desc: "8字形摩天轮地标，路氹圣诞路线打卡点。",
+    desc: "娱乐场+8字形摩天轮地标，路氹圣诞路线打卡点。",
     noteIds: ["6af67e86000000001603eb10"]
   },
   {
     id: "londoner",
-    name: "澳门伦敦人",
+    name: "澳门伦敦人（娱乐场）",
     area: "taipa",
     areaLabel: "氹仔 / 路氹",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1463,
     lng: 113.5648,
     address: "澳门路氹连贯公路",
-    desc: "大本钟与英伦街景，圣诞夜景拍照绝佳位置。",
+    desc: "娱乐场+大本钟与英伦街景，圣诞夜景拍照绝佳位置。",
     noteIds: ["6af67e86000000001603eb10"]
   },
   {
     id: "city-of-dreams",
-    name: "新濠天地",
+    name: "新濠天地（娱乐场）",
     area: "taipa",
     areaLabel: "氹仔 / 路氹",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1490,
     lng: 113.5668,
     address: "澳门路氹连贯公路",
-    desc: "摩珀斯建筑外观极具未来感，路氹酒店线必经。",
+    desc: "娱乐场+摩珀斯建筑外观，路氹酒店线必经。",
     noteIds: ["6af67e86000000001603eb10"]
   },
   {
     id: "wynn-palace",
-    name: "永利皇宫",
+    name: "永利皇宫（娱乐场）",
     area: "taipa",
     areaLabel: "氹仔 / 路氹",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1469,
     lng: 113.5707,
     address: "澳门路氹体育馆大马路",
-    desc: "米色发财车直达，免费观光缆车 + 音乐喷泉夜景。",
+    desc: "米色发财车直达，娱乐场+免费观光缆车与音乐喷泉夜景。",
     noteIds: ["6af67e86000000001603eb10", "6ad88370000000002c014be4"]
   },
   {
     id: "mgm-cotai",
-    name: "美狮美高梅",
+    name: "美狮美高梅（娱乐场）",
     area: "taipa",
     areaLabel: "氹仔 / 路氹",
-    category: "hotel",
-    categoryLabel: "酒店/圣诞",
+    category: "casino",
+    categoryLabel: "赌场娱乐场",
     lat: 22.1455,
     lng: 113.5721,
     address: "澳门路氹体育馆大马路",
-    desc: "视博广场巨型圣诞树与飞天海豚秀。",
+    desc: "娱乐场+视博广场巨型圣诞树与飞天海豚秀。",
     noteIds: ["6af67e86000000001603eb10"]
   },
 
@@ -938,6 +970,11 @@ const MACAU_POIS = [
 ];
 
 const MACAU_ROUTES = {
+  concert: {
+    name: "君怡酒店 → 银河综艺馆看Con",
+    color: "#e11d48",
+    poiIds: ["grandview-hotel", "prince-cafe", "galaxy-arena", "cunha-street", "grandview-hotel"]
+  },
   peninsula: {
     name: "半岛圣诞路线",
     color: "#ff2442",

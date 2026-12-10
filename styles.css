@@ -251,6 +251,9 @@ body {
   color: #fff;
 }
 
+.cat-pill.myhotel { background: linear-gradient(135deg, #e11d48, #f59e0b); }
+.cat-pill.concert { background: linear-gradient(135deg, #92a8d1, #f7cac9); color: #1f2329; }
+.cat-pill.casino { background: #b45309; }
 .cat-pill.food { background: var(--food); }
 .cat-pill.sight { background: var(--sight); }
 .cat-pill.hotel { background: var(--hotel); }
@@ -429,6 +432,9 @@ body {
   display: inline-block;
 }
 
+.dot.myhotel { background: #e11d48; }
+.dot.concert { background: #a855f7; }
+.dot.casino { background: #b45309; }
 .dot.food { background: var(--food); }
 .dot.sight { background: var(--sight); }
 .dot.hotel { background: var(--hotel); }
@@ -447,17 +453,42 @@ body {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
 }
 
+.custom-pin.featured {
+  width: 38px;
+  height: 38px;
+  border-width: 3px;
+  box-shadow: 0 4px 16px rgba(225, 29, 72, 0.45);
+}
+
 .custom-pin span {
   transform: rotate(45deg);
   font-size: 13px;
   line-height: 1;
 }
 
+.custom-pin.featured span {
+  font-size: 17px;
+}
+
+.custom-pin.myhotel { background: linear-gradient(135deg, #e11d48, #f59e0b); }
+.custom-pin.concert { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+.custom-pin.casino { background: #b45309; }
 .custom-pin.food { background: var(--food); }
 .custom-pin.sight { background: var(--sight); }
 .custom-pin.hotel { background: var(--hotel); }
 .custom-pin.shop { background: var(--shop); }
 .custom-pin.transit { background: var(--transit); }
+
+.pin-label {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  font-weight: 700;
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
 
 .popup-box {
   min-width: 220px;
