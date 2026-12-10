@@ -47,6 +47,12 @@
     activeRoute: null,
     activeDay: 1,
     activePreset: "balanced",
+    pickedPreset: "balanced",
+    placeQuery: "",
+    placeTime: "待定",
+    adderOpen: false,
+    skipAdderFocus: false,
+    confirmPreset: false,
     itinerary: null
   };
   state.itinerary = loadItinerary();
@@ -566,16 +572,38 @@
     syncMobileSheetLabel();
   }
 
-  function addStop(poiId) {
+  const PLACE_TIMES = ["09:00", "12:30", "15:00", "18:30", "22:00", "待定"];
+  let undoPlan = null;
+  let highlightStopIdx = null;
+
+  function addStop(poiId, time) {
     const day = state.itinerary[state.activeDay];
-    if (day.some((item) => item.poiId === poiId)) return false;
+    if (!poiById[poiId] || day.some((item) => item.poiId === poiId)) return false;
+    undoPlan = null;
     day.push({
       poiId,
-      time: "待定",
-      note: poiById[poiId]?.desc?.slice(0, 32) || ""
+      time: time || state.placeTime || "待定",
+      note: ""
     });
+    highlightStopIdx = day.length - 1;
     saveItinerary();
     return true;
+  }
+
+  function suggestPlaces(query) {
+    const onDay = new Set((state.itinerary[state.activeDay] || []).map((item) => item.poiId));
+    const q = query.trim().toLowerCase();
+    return MACAU_POIS
+      .filter((poi) => !q || poiHaystack[poi.id].includes(q))
+      .sort((a, b) => {
+        const aOn = onDay.has(a.id) ? 1 : 0;
+        const bOn = onDay.has(b.id) ? 1 : 0;
+        if (aOn !== bOn) return aOn - bOn;
+        const aFeat = a.featured ? 0 : 1;
+        const bFeat = b.featured ? 0 : 1;
+        return aFeat - bFeat;
+      })
+      .slice(0, q ? 8 : 5);
   }
 
   function drawDayRoute(dayNum) {
@@ -632,15 +660,43 @@
     }
   }
 
+  function syncSearchPlaceholder() {
+    if (!searchInput) return;
+    searchInput.placeholder = state.tab === "itinerary"
+      ? "筛选今天已经排好的地点..."
+      : "搜索地点、店名、街道或笔记关键词...";
+  }
+
   function renderItineraryTab() {
     const dayItems = state.itinerary[state.activeDay] || [];
     const presetOptions = Object.entries(ITINERARY_PRESETS)
-      .map(([k, v]) => `<option value="${k}" ${state.activePreset === k ? "selected" : ""}>${escapeHtml(v.label)}</option>`)
+      .map(([k, v]) => `<option value="${k}" ${state.pickedPreset === k ? "selected" : ""}>${escapeHtml(v.label)}</option>`)
       .join("");
-
-    const poiOptions = MACAU_POIS.map(
-      (p) => `<option value="${p.id}">${CATEGORY_EMOJI[p.category] || "📍"} ${escapeHtml(p.name)} (${escapeHtml(p.areaLabel)})</option>`
-    ).join("");
+    const dayCount = (day) => (state.itinerary[day] || []).length;
+    const onDay = new Set(dayItems.map((item) => item.poiId));
+    const suggestions = suggestPlaces(state.placeQuery);
+    const timeChips = PLACE_TIMES.map((time) => {
+      const on = state.placeTime === time ? "active" : "";
+      return `<button type="button" class="time-chip ${on}" data-place-time="${time}">${time}</button>`;
+    }).join("");
+    const showSuggestions = state.adderOpen || state.placeQuery.trim();
+    const suggestionHtml = !showSuggestions
+      ? ""
+      : suggestions.length
+        ? suggestions.map((poi) => {
+            const added = onDay.has(poi.id);
+            return `<button type="button" class="place-pick ${added ? "on-day" : ""}" data-pick-poi="${poi.id}">
+              <span class="place-pick-name">${CATEGORY_EMOJI[poi.category] || "📍"} ${escapeHtml(poi.name)}</span>
+              <span class="place-pick-meta">${escapeHtml(poi.areaLabel)}${added ? " · 已在今天" : " · 点此加入"}</span>
+            </button>`;
+          }).join("")
+        : `<div class="place-empty">收藏里没有匹配的地点。换个店名或街道试试。</div>`;
+    const presetActions = state.confirmPreset
+      ? `<div class="preset-confirm">套用后会覆盖三天现有安排。
+          <button type="button" class="itin-btn primary" id="confirm-preset-btn">确认覆盖</button>
+          <button type="button" class="itin-btn" id="cancel-preset-btn">取消</button>
+        </div>`
+      : `<button type="button" class="itin-btn" id="apply-preset-btn">套用到三天</button>`;
 
     const query = state.search.trim().toLowerCase();
     const visibleStops = [];
@@ -657,8 +713,9 @@
     const cardsHtml = visibleStops.length
       ? visibleStops
           .map(({ item, idx, poi }) => {
+            const justAdded = idx === highlightStopIdx ? "just-added" : "";
             return `
-              <div class="itin-card" data-itin-idx="${idx}">
+              <div class="itin-card ${justAdded}" data-itin-idx="${idx}">
                 <div class="itin-card-head">
                   <span class="itin-step-badge">${idx + 1}</span>
                   <input class="itin-time-input" type="text" value="${escapeHtml(item.time)}" data-edit-time="${idx}" title="修改时间" />
@@ -676,22 +733,25 @@
           .join("")
       : dayItems.length
         ? `<div class="empty-state">没有匹配的安排。清空搜索可以看到这一天的全部地点。</div>`
-        : `<div class="empty-state">这一天还没有安排地点，可以从下方添加或切换预设方案。</div>`;
+        : `<div class="empty-state">这一天还是空的。在下面搜店名或景点，点一下就排进来。</div>`;
+
+    const keepScroll = sidebarList.scrollTop;
+    const adderWasFocused = document.activeElement && document.activeElement.id === "add-place-input";
 
     sidebarList.innerHTML = `
       <div class="itinerary-toolbar">
         <div class="day-tabs">
-          <button class="day-btn ${state.activeDay === 1 ? "active" : ""}" data-day="1">
+          <button type="button" class="day-btn ${state.activeDay === 1 ? "active" : ""}" data-day="1">
             <span class="day-name">Day 1 明天</span>
-            <span class="day-sub">12:30落地·演唱会</span>
+            <span class="day-sub">12:30落地 · ${dayCount(1)}站</span>
           </button>
-          <button class="day-btn ${state.activeDay === 2 ? "active" : ""}" data-day="2">
+          <button type="button" class="day-btn ${state.activeDay === 2 ? "active" : ""}" data-day="2">
             <span class="day-name">Day 2 全天</span>
-            <span class="day-sub">自由深度游</span>
+            <span class="day-sub">深度游 · ${dayCount(2)}站</span>
           </button>
-          <button class="day-btn ${state.activeDay === 3 ? "active" : ""}" data-day="3">
+          <button type="button" class="day-btn ${state.activeDay === 3 ? "active" : ""}" data-day="3">
             <span class="day-name">Day 3 返程</span>
-            <span class="day-sub">14:00起飞</span>
+            <span class="day-sub">14:00起飞 · ${dayCount(3)}站</span>
           </button>
         </div>
 
@@ -699,7 +759,8 @@
           <select class="preset-select" id="preset-select" title="选择预设行程方案">
             ${presetOptions}
           </select>
-          <button class="itin-btn" id="apply-preset-btn">套用方案</button>
+          ${presetActions}
+          ${undoPlan ? `<button type="button" class="itin-btn" id="undo-plan-btn">撤销上次套用</button>` : ""}
         </div>
 
         <div class="itin-action-row">
@@ -708,31 +769,83 @@
         </div>
       </div>
 
-      ${cardsHtml}
-
       <div class="itin-add-box">
-        <div style="font-size:12px;font-weight:700;color:#be123c;">➕ 添加地点到 Day ${state.activeDay}（或去「地图节点」点加入）</div>
-        <div class="itin-add-row">
-          <select id="add-poi-select">${poiOptions}</select>
-          <button class="itin-btn primary" id="add-poi-confirm-btn">添加</button>
-        </div>
+        <div class="itin-add-title">加入 Day ${state.activeDay}</div>
+        <input id="add-place-input" type="text" enterkeyhint="search" autocomplete="off" placeholder="搜索店名、景点，点一下加入今天" value="${escapeHtml(state.placeQuery)}" />
+        <div class="time-chips" role="group" aria-label="出发时间">${timeChips}</div>
+        <div class="place-results" id="place-results">${suggestionHtml}</div>
       </div>
+
+      ${cardsHtml}
     `;
+
+    const adder = document.getElementById("add-place-input");
 
     sidebarList.querySelectorAll(".day-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.activeDay = Number(btn.dataset.day);
+        state.placeQuery = "";
+        state.confirmPreset = false;
         renderItineraryTab();
       });
     });
 
-    document.getElementById("apply-preset-btn").addEventListener("click", () => {
-      const key = document.getElementById("preset-select").value;
-      state.activePreset = key;
-      state.itinerary = clonePreset(key);
-      saveItinerary();
+    const presetSelect = document.getElementById("preset-select");
+    presetSelect.addEventListener("change", () => {
+      state.pickedPreset = presetSelect.value;
+      state.confirmPreset = false;
       renderItineraryTab();
     });
+
+    const applyPresetBtn = document.getElementById("apply-preset-btn");
+    if (applyPresetBtn) {
+      applyPresetBtn.addEventListener("click", () => {
+        const key = state.pickedPreset;
+        const next = clonePreset(key);
+        if (JSON.stringify(next) === JSON.stringify(state.itinerary)) {
+          showToast("三天安排已经是这个方案");
+          return;
+        }
+        state.activePreset = key;
+        state.confirmPreset = true;
+        renderItineraryTab();
+      });
+    }
+
+    const confirmPresetBtn = document.getElementById("confirm-preset-btn");
+    if (confirmPresetBtn) {
+      confirmPresetBtn.addEventListener("click", () => {
+        const key = state.pickedPreset;
+        undoPlan = JSON.parse(JSON.stringify(state.itinerary));
+        state.activePreset = key;
+        state.confirmPreset = false;
+        state.itinerary = clonePreset(key);
+        saveItinerary();
+        showToast("已覆盖三天安排，可以撤销");
+        renderItineraryTab();
+      });
+    }
+
+    const cancelPresetBtn = document.getElementById("cancel-preset-btn");
+    if (cancelPresetBtn) {
+      cancelPresetBtn.addEventListener("click", () => {
+        state.confirmPreset = false;
+        renderItineraryTab();
+      });
+    }
+
+    const undoBtn = document.getElementById("undo-plan-btn");
+    if (undoBtn) {
+      undoBtn.addEventListener("click", () => {
+        if (!undoPlan) return;
+        state.itinerary = undoPlan;
+        undoPlan = null;
+        state.confirmPreset = false;
+        saveItinerary();
+        showToast("已恢复覆盖前的三天安排");
+        renderItineraryTab();
+      });
+    }
 
     document.getElementById("draw-day-route-btn").addEventListener("click", () => {
       drawDayRoute(state.activeDay);
@@ -757,16 +870,71 @@
       }
     });
 
-    document.getElementById("add-poi-confirm-btn").addEventListener("click", () => {
-      const pid = document.getElementById("add-poi-select").value;
-      const btn = document.getElementById("add-poi-confirm-btn");
-      if (!pid) return;
-      if (!addStop(pid)) {
-        btn.textContent = "已在当天";
-        setTimeout(() => { btn.textContent = "添加"; }, 1200);
+    function pickPlace(poiId) {
+      const exists = (state.itinerary[state.activeDay] || []).some((item) => item.poiId === poiId);
+      state.skipAdderFocus = true;
+      state.adderOpen = false;
+      state.placeQuery = "";
+      if (exists) {
+        highlightStopIdx = state.itinerary[state.activeDay].findIndex((item) => item.poiId === poiId);
+        showToast(`Day ${state.activeDay} 里已经有这个地点`);
+        renderItineraryTab();
         return;
       }
+      if (!addStop(poiId, state.placeTime)) return;
+      showToast(`已加入 Day ${state.activeDay} · ${state.placeTime}`);
       renderItineraryTab();
+    }
+
+    sidebarList.querySelectorAll("[data-place-time]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.placeTime = btn.dataset.placeTime;
+        renderItineraryTab();
+      });
+    });
+
+    sidebarList.querySelectorAll("[data-pick-poi]").forEach((btn) => {
+      btn.addEventListener("pointerdown", (event) => event.preventDefault());
+      btn.addEventListener("click", () => pickPlace(btn.dataset.pickPoi));
+    });
+
+    let adderBlurTimer = 0;
+    adder.addEventListener("focus", () => {
+      if (state.adderOpen) return;
+      state.adderOpen = true;
+      renderItineraryTab();
+    });
+    adder.addEventListener("blur", () => {
+      clearTimeout(adderBlurTimer);
+      adderBlurTimer = setTimeout(() => {
+        if (document.activeElement && document.activeElement.id === "add-place-input") return;
+        if (!state.adderOpen && !state.placeQuery) return;
+        state.adderOpen = false;
+        renderItineraryTab();
+      }, 220);
+    });
+
+    let placeTimer = 0;
+    let placeComposing = false;
+    adder.addEventListener("compositionstart", () => { placeComposing = true; });
+    adder.addEventListener("compositionend", () => {
+      placeComposing = false;
+      state.placeQuery = adder.value;
+      renderItineraryTab();
+    });
+    adder.addEventListener("input", () => {
+      if (placeComposing) return;
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(() => {
+        state.placeQuery = adder.value;
+        renderItineraryTab();
+      }, 120);
+    });
+    adder.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      const first = suggestPlaces(adder.value).find((poi) => !onDay.has(poi.id));
+      if (first) pickPlace(first.id);
     });
 
     sidebarList.querySelectorAll("[data-itin-focus]").forEach((btn) => {
@@ -776,6 +944,7 @@
     sidebarList.querySelectorAll("[data-edit-time]").forEach((inp) => {
       inp.addEventListener("change", () => {
         const idx = Number(inp.dataset.editTime);
+        undoPlan = null;
         state.itinerary[state.activeDay][idx].time = inp.value;
         saveItinerary();
       });
@@ -784,6 +953,7 @@
     sidebarList.querySelectorAll("[data-edit-note]").forEach((inp) => {
       inp.addEventListener("change", () => {
         const idx = Number(inp.dataset.editNote);
+        undoPlan = null;
         state.itinerary[state.activeDay][idx].note = inp.value;
         saveItinerary();
       });
@@ -794,6 +964,7 @@
         const idx = Number(btn.dataset.moveUp);
         const arr = state.itinerary[state.activeDay];
         if (idx > 0) {
+          undoPlan = null;
           [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
           saveItinerary();
           renderItineraryTab();
@@ -806,6 +977,7 @@
         const idx = Number(btn.dataset.moveDown);
         const arr = state.itinerary[state.activeDay];
         if (idx < arr.length - 1) {
+          undoPlan = null;
           [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
           saveItinerary();
           renderItineraryTab();
@@ -816,6 +988,7 @@
     sidebarList.querySelectorAll("[data-del-item]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.delItem);
+        undoPlan = null;
         state.itinerary[state.activeDay].splice(idx, 1);
         saveItinerary();
         renderItineraryTab();
@@ -825,6 +998,23 @@
     listSig = currentListSig();
     syncCounts();
     syncMobileSheetLabel();
+    syncSearchPlaceholder();
+
+    if (highlightStopIdx != null) {
+      const card = sidebarList.querySelector(`.itin-card[data-itin-idx="${highlightStopIdx}"]`);
+      if (card) card.scrollIntoView({ block: "nearest", behavior: motionDuration(0.2) ? "smooth" : "auto" });
+      highlightStopIdx = null;
+    } else {
+      sidebarList.scrollTop = keepScroll;
+    }
+
+    const nextAdder = document.getElementById("add-place-input");
+    if (adderWasFocused && nextAdder && !state.skipAdderFocus) {
+      nextAdder.focus();
+      const pos = nextAdder.value.length;
+      nextAdder.setSelectionRange(pos, pos);
+    }
+    state.skipAdderFocus = false;
   }
 
   function syncFilterChips() {
@@ -932,6 +1122,7 @@
       });
       sidebarList.scrollTop = 0;
       if (next !== "itinerary") renderMarkers();
+      syncSearchPlaceholder();
       renderSidebar();
     });
   });
@@ -1011,7 +1202,11 @@
     const addBtn = event.target.closest("[data-add-poi]");
     if (addBtn) {
       const poiId = addBtn.dataset.addPoi;
-      addBtn.textContent = addStop(poiId) ? `✓ 已加入 Day ${state.activeDay}` : "已在当天";
+      const added = addStop(poiId);
+      addBtn.textContent = added ? `✓ 已加入 Day ${state.activeDay}` : "已在当天";
+      showToast(added
+        ? `已加入 Day ${state.activeDay} · ${state.placeTime}`
+        : `Day ${state.activeDay} 里已经有这个地点`);
       setTimeout(() => {
         if (addBtn.isConnected) addBtn.textContent = `+ 加入 Day ${state.activeDay}`;
       }, 1200);
