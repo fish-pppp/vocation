@@ -40,21 +40,54 @@
     category: "all",
     search: "",
     selectedPoiId: null,
+    pinnedPoiId: null,
+    selectedNoteId: null,
+    highlightedPoiIds: [],
+    overlayPoiIds: [],
     activeRoute: null,
     activeDay: 1,
     activePreset: "balanced",
+    pickedPreset: "balanced",
+    placeQuery: "",
+    placeTime: "待定",
+    adderOpen: false,
+    skipAdderFocus: false,
+    confirmPreset: false,
     itinerary: null
   };
   state.itinerary = loadItinerary();
 
   const poiById = Object.fromEntries(MACAU_POIS.map((p) => [p.id, p]));
   const noteById = Object.fromEntries(XHS_NOTES.map((n) => [n.id, n]));
+  const poiHaystack = Object.fromEntries(MACAU_POIS.map((p) => {
+    const notes = p.noteIds.map((id) => {
+      const note = noteById[id];
+      return note ? `${note.title} ${note.author}` : "";
+    }).join(" ");
+    return [p.id, `${p.name} ${p.address} ${p.desc} ${p.areaLabel} ${p.categoryLabel} ${notes}`.toLowerCase()];
+  }));
+  const noteHaystack = Object.fromEntries(XHS_NOTES.map((n) => {
+    const names = n.poiIds.map((id) => poiById[id]?.name || "").join(" ");
+    return [n.id, `${n.title} ${n.author} ${n.desc} ${names}`.toLowerCase()];
+  }));
+
+  const HOME = { center: [22.172, 113.553], zoom: 13 };
+
+  if (typeof L === "undefined") {
+    const list = document.getElementById("sidebar-list");
+    if (list) {
+      list.innerHTML = `<div class="empty-state">地图没有加载出来。请检查网络后刷新页面。</div>`;
+    }
+    return;
+  }
 
   // Initialize Leaflet map centered on Macau
   const map = L.map("map", {
-    center: [22.172, 113.553],
-    zoom: 13,
-    zoomControl: true
+    center: HOME.center,
+    zoom: HOME.zoom,
+    zoomControl: true,
+    bounceAtZoomLimits: false,
+    wheelPxPerZoomLevel: 90
   });
 
   const amapLayer = L.tileLayer(
@@ -82,14 +115,34 @@
     )
     .addTo(map);
 
-  const markersLayer = L.layerGroup().addTo(map);
+  const clusterLayer = (typeof L.markerClusterGroup === "function"
+    ? L.markerClusterGroup({
+        showCoverageOnHover: false,
+        maxClusterRadius: 48,
+        spiderfyOnMaxZoom: true,
+        spiderfyDistanceMultiplier: 1.7,
+        zoomToBoundsOnClick: true,
+        animate: true,
+        animateAddingMarkers: false,
+        disableClusteringAtZoom: 18,
+        chunkedLoading: false,
+        iconCreateFunction: clusterIcon
+      })
+    : L.layerGroup()
+  ).addTo(map);
+  const featuredLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   const markerByPoiId = {};
+  let markerSig = "";
+  let listSig = "";
+  let searchTimer = 0;
+  let composing = false;
+  let toastTimer = 0;
 
   // DOM refs
   const sidebar = document.getElementById("sidebar");
   const sidebarList = document.getElementById("sidebar-list");
-  const nodeCountEl = document.getElementById("node-count");
+  const resultCountEl = document.getElementById("result-count");
   const searchInput = document.getElementById("search-input");
   const clearSearchBtn = document.getElementById("clear-search");
   const nodeFiltersEl = document.getElementById("node-filters");
@@ -97,29 +150,132 @@
   const sheetHandle = document.getElementById("sheet-handle");
   const sheetHandleText = document.getElementById("sheet-handle-text");
 
+  function motionDuration(seconds) {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : seconds;
+  }
+
+  function isMobile() {
+    return window.innerWidth <= 820;
+  }
+
+  function collapseMobile() {
+    if (!isMobile()) return;
+    sidebar.classList.add("collapsed");
+    syncMobileSheetLabel();
+  }
+
+  let toastAction = null;
+
+  function showToast(text, action) {
+    const toast = document.getElementById("map-toast");
+    if (!toast) return;
+    toastAction = action || null;
+    toast.textContent = text;
+    toast.classList.toggle("actionable", Boolean(action));
+    toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.add("hidden");
+      toastAction = null;
+    }, action ? 4200 : 2400);
+  }
+
+  function daysForPoi(poiId) {
+    return [1, 2, 3].filter((day) => (state.itinerary[day] || []).some((item) => item.poiId === poiId));
+  }
+
+  function amapUrlFor(poi) {
+    return `https://uri.amap.com/marker?position=${poi.lng},${poi.lat}&name=${encodeURIComponent(poi.name)}`;
+  }
+
+  function syncPlanDayBar() {
+    const bar = document.getElementById("plan-day-bar");
+    if (!bar) return;
+    bar.classList.toggle("hidden", state.tab !== "nodes");
+    bar.querySelectorAll("[data-plan-day]").forEach((btn) => {
+      const on = Number(btn.dataset.planDay) === state.activeDay;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function syncCounts() {
+    if (!resultCountEl) return;
+    if (state.tab === "notes") {
+      const n = getFilteredNotes().length;
+      resultCountEl.textContent = `显示 ${n}/${XHS_NOTES.length} 篇笔记`;
+    } else if (state.tab === "itinerary") {
+      const day = state.itinerary[state.activeDay] || [];
+      const q = state.search.trim();
+      resultCountEl.textContent = q
+        ? `Day ${state.activeDay} · 搜索「${q}」`
+        : `Day ${state.activeDay} · ${day.length} 个安排 · ${MACAU_POIS.length} 个地点`;
+    } else {
+      const n = getFilteredPois().length;
+      resultCountEl.textContent = `显示 ${n}/${MACAU_POIS.length} 个节点 · ${XHS_NOTES.length} 篇笔记`;
+    }
+    const noteTabCount = document.getElementById("note-tab-count");
+    if (noteTabCount) noteTabCount.textContent = String(XHS_NOTES.length);
+  }
+
   function syncMobileSheetLabel() {
     if (!sheetHandleText) return;
     const isCollapsed = sidebar.classList.contains("collapsed");
-    if (isCollapsed) {
-      sheetHandleText.textContent = `📍 展开节点与笔记 (${MACAU_POIS.length} 个点位)`;
-    } else {
+    if (!isCollapsed) {
       sheetHandleText.textContent = "🗺️ 收起列表 · 查看地图";
+      return;
+    }
+    if (state.tab === "notes") {
+      sheetHandleText.textContent = `📍 展开笔记（${getFilteredNotes().length}/${XHS_NOTES.length}）`;
+    } else if (state.tab === "itinerary") {
+      const n = (state.itinerary[state.activeDay] || []).length;
+      sheetHandleText.textContent = `📍 展开行程 · Day ${state.activeDay}（${n} 站）`;
+    } else {
+      sheetHandleText.textContent = `📍 展开节点（${getFilteredPois().length}/${MACAU_POIS.length}）`;
     }
   }
 
-  if (window.innerWidth <= 820) {
+  function mapFitOptions(maxZoom) {
+    const mobile = isMobile();
+    return {
+      paddingTopLeft: [mobile ? 20 : 40, mobile ? 68 : 48],
+      paddingBottomRight: [mobile ? 20 : 40, mobile ? 128 : 36],
+      duration: motionDuration(0.45),
+      maxZoom: maxZoom || 16
+    };
+  }
+
+  function shiftForSheet(lat, lng, zoom) {
+    if (!isMobile()) return [lat, lng];
+    const point = map.project([lat, lng], zoom);
+    const shifted = map.unproject(point.add([0, 74]), zoom);
+    return [shifted.lat, shifted.lng];
+  }
+
+  if (isMobile()) {
     sidebar.classList.add("collapsed");
   }
-  syncMobileSheetLabel();
 
-  nodeCountEl.textContent = String(MACAU_POIS.length);
+  function clusterIcon(cluster) {
+    const count = cluster.getChildCount();
+    const hot = cluster.getAllChildMarkers().some((marker) => {
+      return marker.poiId === state.selectedPoiId || state.highlightedPoiIds.includes(marker.poiId);
+    });
+    const size = count >= 20 ? 46 : count >= 8 ? 40 : 34;
+    return L.divIcon({
+      html: `<div class="cluster-bubble${hot ? " hot" : ""}" style="width:${size}px;height:${size}px">${count}</div>`,
+      className: "cluster-icon",
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2]
+    });
+  }
 
   function createPinIcon(poi) {
     const emoji = CATEGORY_EMOJI[poi.category] || "📍";
     const size = poi.featured ? 38 : 30;
     const cls = poi.featured ? `custom-pin ${poi.category} featured` : `custom-pin ${poi.category}`;
     return L.divIcon({
-      className: "",
+      className: "pin-icon",
       html: `<div class="${cls}"><span>${emoji}</span></div>`,
       iconSize: [size, size],
       iconAnchor: [size / 2, size],
@@ -156,8 +312,9 @@
   window.__openXhsLightbox = openLightbox;
 
   function buildPopupHtml(poi) {
-    const amapUrl = `https://uri.amap.com/marker?position=${poi.lng},${poi.lat}&name=${encodeURIComponent(poi.name)}`;
+    const amapUrl = amapUrlFor(poi);
     const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}`;
+    const planned = daysForPoi(poi.id);
     const imgUrl = getPoiImage(poi);
     const coverHtml = imgUrl
       ? `<img class="popup-cover" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(poi.name)}" referrerpolicy="no-referrer" onclick="window.__openXhsLightbox('${escapeHtml(imgUrl)}')" onerror="this.style.display='none'" />`
@@ -176,6 +333,7 @@
         <h3>${CATEGORY_EMOJI[poi.category] || "📍"} ${escapeHtml(poi.name)}</h3>
         <div class="popup-addr">${escapeHtml(poi.areaLabel)} · ${escapeHtml(poi.address)}</div>
         <div class="popup-desc">${escapeHtml(poi.desc)}</div>
+        ${planned.length ? `<div class="popup-plan">已排进 Day ${planned.join("、")}</div>` : ""}
         <div class="popup-actions">
           <a class="popup-btn amap" href="${amapUrl}" target="_blank" rel="noopener">高德导航</a>
           <a class="popup-btn gmap" href="${gmapUrl}" target="_blank" rel="noopener">Google Maps</a>
@@ -185,108 +343,209 @@
     `;
   }
 
+  function matchesAreaCategory(poi) {
+    if (state.area !== "all" && poi.area !== state.area) return false;
+    if (state.category !== "all" && poi.category !== state.category) return false;
+    return true;
+  }
+
   function getFilteredPois() {
     const q = state.search.trim().toLowerCase();
     return MACAU_POIS.filter((poi) => {
-      if (state.area !== "all" && poi.area !== state.area) return false;
-      if (state.category !== "all" && poi.category !== state.category) return false;
+      if (!matchesAreaCategory(poi)) return false;
       if (!q) return true;
-      const noteText = poi.noteIds
-        .map((id) => noteById[id]?.title || "")
-        .join(" ")
-        .toLowerCase();
-      return (
-        poi.name.toLowerCase().includes(q) ||
-        poi.address.toLowerCase().includes(q) ||
-        poi.desc.toLowerCase().includes(q) ||
-        poi.areaLabel.toLowerCase().includes(q) ||
-        noteText.includes(q)
-      );
+      return poiHaystack[poi.id].includes(q);
     });
   }
 
   function getFilteredNotes() {
     const q = state.search.trim().toLowerCase();
     if (!q) return XHS_NOTES;
-    return XHS_NOTES.filter((note) => {
-      const poiNames = note.poiIds.map((id) => poiById[id]?.name || "").join(" ").toLowerCase();
-      return (
-        note.title.toLowerCase().includes(q) ||
-        note.author.toLowerCase().includes(q) ||
-        note.desc.toLowerCase().includes(q) ||
-        poiNames.includes(q)
-      );
+    return XHS_NOTES.filter((note) => noteHaystack[note.id].includes(q));
+  }
+
+  function getVisiblePois() {
+    const seen = new Set();
+    const list = [];
+    const add = (poi) => {
+      if (!poi || seen.has(poi.id)) return;
+      seen.add(poi.id);
+      list.push(poi);
+    };
+
+    if (state.tab === "notes") {
+      getFilteredNotes().forEach((note) => {
+        note.poiIds.forEach((id) => add(poiById[id]));
+      });
+    } else {
+      getFilteredPois().forEach(add);
+    }
+
+    state.overlayPoiIds.forEach((id) => add(poiById[id]));
+    if (state.pinnedPoiId) add(poiById[state.pinnedPoiId]);
+    state.highlightedPoiIds.forEach((id) => add(poiById[id]));
+    return list;
+  }
+
+  function scrollSelectedIntoView() {
+    const card = sidebarList.querySelector(`.node-card[data-poi-id="${state.selectedPoiId}"]`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: motionDuration(0.3) ? "smooth" : "auto", block: "nearest" });
+  }
+
+  function syncPinSelection(refreshClusters) {
+    const highlighted = new Set(state.highlightedPoiIds);
+    Object.entries(markerByPoiId).forEach(([id, marker]) => {
+      const el = marker.getElement();
+      if (!el) return;
+      el.classList.toggle("is-selected", id === state.selectedPoiId);
+      el.classList.toggle("is-highlighted", highlighted.has(id) && id !== state.selectedPoiId);
+      const poi = poiById[id];
+      marker.setZIndexOffset((poi && poi.featured ? 800 : 0) + (id === state.selectedPoiId ? 600 : highlighted.has(id) ? 280 : 0));
     });
+    if (refreshClusters !== false && typeof clusterLayer.refreshClusters === "function") {
+      clusterLayer.refreshClusters();
+    }
+  }
+
+  function revealPoi(poiId) {
+    const poi = poiById[poiId];
+    const marker = markerByPoiId[poiId];
+    if (!poi || !marker) return;
+    let parent = null;
+    if (!poi.featured && typeof clusterLayer.getVisibleParent === "function") {
+      parent = clusterLayer.getVisibleParent(marker);
+    }
+    if (parent && parent !== marker && typeof clusterLayer.zoomToShowLayer === "function") {
+      clusterLayer.zoomToShowLayer(marker, () => {
+        marker.openPopup();
+        syncPinSelection();
+      });
+      return;
+    }
+    const zoom = Math.max(map.getZoom(), 16);
+    map.flyTo(shiftForSheet(poi.lat, poi.lng, zoom), zoom, { duration: motionDuration(0.45) });
+    marker.openPopup();
   }
 
   function focusPoi(poiId) {
     const poi = poiById[poiId];
     if (!poi) return;
+    const outsideFilter = state.tab === "nodes" && !getFilteredPois().some((item) => item.id === poiId);
     state.selectedPoiId = poiId;
-
-    // Ensure marker is visible even if filtered out
-    if (!markerByPoiId[poiId]) {
-      state.area = "all";
-      state.category = "all";
-      syncFilterChips();
-      renderMarkers();
+    state.pinnedPoiId = poiId;
+    state.highlightedPoiIds = [poiId];
+    state.selectedNoteId = null;
+    collapseMobile();
+    renderMarkers();
+    if (state.tab !== "itinerary") {
+      renderSidebar({ selectionOnly: true, scrollToSelected: state.tab === "nodes" });
     }
+    revealPoi(poiId);
+    if (outsideFilter) showToast("这个地点不在当前筛选里，已单独标在地图上");
+  }
 
-    map.flyTo([poi.lat, poi.lng], 16, { duration: 0.6 });
-    const marker = markerByPoiId[poiId];
-    if (marker) {
-      marker.openPopup();
+  function focusNote(noteId) {
+    const note = noteById[noteId];
+    if (!note) return;
+    const pois = note.poiIds.map((id) => poiById[id]).filter(Boolean);
+    if (!pois.length) return;
+    state.selectedNoteId = noteId;
+    state.selectedPoiId = pois[0].id;
+    state.pinnedPoiId = null;
+    state.highlightedPoiIds = pois.map((poi) => poi.id);
+    collapseMobile();
+    renderMarkers();
+    renderSidebar({ selectionOnly: true });
+    if (pois.length === 1) {
+      revealPoi(pois[0].id);
+      return;
     }
-    renderSidebar();
+    map.flyToBounds(L.latLngBounds(pois.map((poi) => [poi.lat, poi.lng])), mapFitOptions(15));
+    showToast(`这篇笔记关联 ${pois.length} 个地点，已在地图上标出`);
+  }
 
-    if (window.innerWidth <= 820) {
-      sidebar.classList.add("collapsed");
-      syncMobileSheetLabel();
+  function addMarker(poi) {
+    const marker = L.marker([poi.lat, poi.lng], {
+      icon: createPinIcon(poi),
+      title: poi.name,
+      zIndexOffset: poi.featured ? 1000 : 0
+    });
+    marker.poiId = poi.id;
+    if (poi.badgeLabel) {
+      marker.bindTooltip(poi.badgeLabel, {
+        permanent: true,
+        direction: "top",
+        className: "pin-label",
+        offset: [0, poi.featured ? -40 : -32]
+      });
     }
+    marker.bindPopup(buildPopupHtml(poi), {
+      maxWidth: isMobile() ? 250 : 300,
+      autoPanPaddingTopLeft: [20, 70],
+      autoPanPaddingBottomRight: [20, isMobile() ? 96 : 24]
+    });
+    marker.on("click", () => {
+      state.selectedPoiId = poi.id;
+      state.pinnedPoiId = poi.id;
+      state.highlightedPoiIds = [poi.id];
+      state.selectedNoteId = null;
+      syncPinSelection();
+      if (state.tab !== "itinerary") {
+        renderSidebar({ selectionOnly: true, scrollToSelected: state.tab === "nodes" });
+      }
+    });
+    marker.addTo(poi.featured ? featuredLayer : clusterLayer);
+    markerByPoiId[poi.id] = marker;
   }
 
   function renderMarkers() {
-    markersLayer.clearLayers();
-    Object.keys(markerByPoiId).forEach((k) => delete markerByPoiId[k]);
-
-    const pois = getFilteredPois();
-    pois.forEach((poi) => {
-      const marker = L.marker([poi.lat, poi.lng], {
-        icon: createPinIcon(poi),
-        title: poi.name,
-        zIndexOffset: poi.featured ? 1000 : 0
-      });
-      if (poi.badgeLabel) {
-        marker.bindTooltip(poi.badgeLabel, {
-          permanent: true,
-          direction: "top",
-          className: "pin-label",
-          offset: [0, -36]
-        });
-      }
-      marker.bindPopup(buildPopupHtml(poi), {
-        maxWidth: window.innerWidth <= 820 ? 250 : 300,
-        autoPanPaddingTopLeft: [20, 70]
-      });
-      marker.on("click", () => {
-        state.selectedPoiId = poi.id;
-        renderSidebar();
-        const card = document.querySelector(`[data-poi-id="${poi.id}"]`);
-        if (card) {
-          card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
-      });
-      marker.addTo(markersLayer);
-      markerByPoiId[poi.id] = marker;
-    });
+    const pois = getVisiblePois();
+    const sig = `${state.tab}|${state.activeRoute || ""}|${pois.map((poi) => poi.id).join(",")}`;
+    if (sig === markerSig) {
+      syncPinSelection();
+      return;
+    }
+    markerSig = sig;
+    featuredLayer.clearLayers();
+    clusterLayer.clearLayers();
+    Object.keys(markerByPoiId).forEach((key) => delete markerByPoiId[key]);
+    pois.forEach(addMarker);
+    syncPinSelection();
   }
 
-  function renderSidebar() {
+  function currentListSig() {
+    if (state.tab === "notes") {
+      return `notes|${state.search}|${getFilteredNotes().map((note) => note.id).join(",")}`;
+    }
+    if (state.tab === "itinerary") {
+      return `itin|${state.activeDay}|${state.activePreset}|${state.search}|${JSON.stringify(state.itinerary)}`;
+    }
+    return `nodes|${state.area}|${state.category}|${state.search}|${state.activeDay}|${getFilteredPois().map((poi) => poi.id).join(",")}`;
+  }
+
+  function renderSidebar(opts = {}) {
+    const sig = currentListSig();
+    if (opts.selectionOnly && sig === listSig && state.tab !== "itinerary") {
+      sidebarList.querySelectorAll(".node-card").forEach((card) => {
+        card.classList.toggle("selected", card.dataset.poiId === state.selectedPoiId);
+      });
+      sidebarList.querySelectorAll(".note-card").forEach((card) => {
+        card.classList.toggle("selected", card.dataset.noteId === state.selectedNoteId);
+      });
+      if (opts.scrollToSelected) scrollSelectedIntoView();
+      return;
+    }
+    const keepScroll = opts.preserveScroll ? sidebarList.scrollTop : 0;
+    listSig = sig;
     if (state.tab === "nodes") {
       nodeFiltersEl.classList.remove("hidden");
       const pois = getFilteredPois();
       if (pois.length === 0) {
         sidebarList.innerHTML = `<div class="empty-state">没有找到匹配的地图节点，试试清空搜索或切换筛选条件。</div>`;
+        syncCounts();
+        syncMobileSheetLabel();
+        syncPlanDayBar();
         return;
       }
 
@@ -301,11 +560,17 @@
             })
             .join("");
 
+          const planned = daysForPoi(poi.id);
+          const onThisDay = planned.includes(state.activeDay);
+          const elsewhere = planned.filter((day) => day !== state.activeDay);
+          const addControl = onThisDay
+            ? `<button type="button" class="add-to-day-btn added" data-open-plan="${poi.id}">已在 Day ${state.activeDay}</button>`
+            : `<button type="button" class="add-to-day-btn" data-add-poi="${poi.id}">+ 加入 Day ${state.activeDay}</button>`;
+          const elsewhereNote = elsewhere.length ? `<span class="on-plan-note">也在 Day ${elsewhere.join("、")}</span>` : "";
           const imgUrl = getPoiImage(poi);
           const thumbHtml = imgUrl
             ? `<img class="node-thumb" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(poi.name)}" loading="lazy" referrerpolicy="no-referrer" onclick="event.stopPropagation(); window.__openXhsLightbox('${escapeHtml(imgUrl)}')" onerror="this.style.display='none'" />`
             : "";
-
           return `
             <article class="node-card ${isSelected}" data-poi-id="${poi.id}">
               <div class="node-card-inner">
@@ -320,7 +585,9 @@
                 ${thumbHtml}
               </div>
               <div class="node-sources">
-                <button class="add-to-day-btn" data-add-poi="${poi.id}">+ 加入 Day ${state.activeDay}</button>
+                ${addControl}
+                ${elsewhereNote}
+                <a class="source-link nav-link" href="${amapUrlFor(poi)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">高德导航</a>
                 ${noteLinks}
               </div>
             </article>
@@ -328,28 +595,6 @@
         })
         .join("");
 
-      sidebarList.querySelectorAll("[data-add-poi]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const pid = btn.dataset.addPoi;
-          state.itinerary[state.activeDay].push({
-            poiId: pid,
-            time: "待定",
-            note: poiById[pid]?.desc?.slice(0, 32) || ""
-          });
-          saveItinerary();
-          btn.textContent = `✓ 已加入 Day ${state.activeDay}`;
-          setTimeout(() => {
-            btn.textContent = `+ 加入 Day ${state.activeDay}`;
-          }, 1200);
-        });
-      });
-
-      sidebarList.querySelectorAll(".node-card").forEach((card) => {
-        card.addEventListener("click", () => {
-          focusPoi(card.dataset.poiId);
-        });
-      });
     } else if (state.tab === "itinerary") {
       nodeFiltersEl.classList.add("hidden");
       renderItineraryTab();
@@ -358,6 +603,9 @@
       const notes = getFilteredNotes();
       if (notes.length === 0) {
         sidebarList.innerHTML = `<div class="empty-state">没有找到匹配的收藏笔记。</div>`;
+        syncCounts();
+        syncMobileSheetLabel();
+        syncPlanDayBar();
         return;
       }
 
@@ -370,11 +618,12 @@
               return `<button class="poi-jump-chip" data-jump-poi="${pid}">📍 ${escapeHtml(p.name)}</button>`;
             })
             .join("");
+          const isSelected = state.selectedNoteId === note.id ? "selected" : "";
 
           return `
-            <article class="note-card">
+            <article class="note-card ${isSelected}" data-note-id="${note.id}">
               <div class="note-card-inner">
-                <img class="note-thumb" src="${escapeHtml(note.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+                <img class="note-thumb" src="${escapeHtml(note.cover)}" alt="" width="72" height="92" decoding="async" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
                 <div class="note-body">
                   <h3 class="note-title">${index + 1}. ${escapeHtml(note.title)}</h3>
                   <div class="note-author">@${escapeHtml(note.author)} · ❤️ ${escapeHtml(note.likes)} · ${escapeHtml(note.date)}</div>
@@ -389,28 +638,69 @@
           `;
         })
         .join("");
-
-      sidebarList.querySelectorAll("[data-jump-poi]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          focusPoi(btn.dataset.jumpPoi);
-        });
-      });
     }
+    if (keepScroll) sidebarList.scrollTop = keepScroll;
+    if (opts.scrollToSelected) scrollSelectedIntoView();
+    syncCounts();
+    syncMobileSheetLabel();
+    syncPlanDayBar();
+  }
+
+  const PLACE_TIMES = ["09:00", "12:30", "15:00", "18:30", "22:00", "待定"];
+  let undoPlan = null;
+  let highlightStopIdx = null;
+
+  function addStop(poiId, time) {
+    const day = state.itinerary[state.activeDay];
+    if (!poiById[poiId] || day.some((item) => item.poiId === poiId)) return false;
+    undoPlan = null;
+    day.push({
+      poiId,
+      time: time || state.placeTime || "待定",
+      note: ""
+    });
+    highlightStopIdx = day.length - 1;
+    saveItinerary();
+    return true;
+  }
+
+  function suggestPlaces(query) {
+    const onDay = new Set((state.itinerary[state.activeDay] || []).map((item) => item.poiId));
+    const q = query.trim().toLowerCase();
+    return MACAU_POIS
+      .filter((poi) => !q || poiHaystack[poi.id].includes(q))
+      .sort((a, b) => {
+        const aOn = onDay.has(a.id) ? 1 : 0;
+        const bOn = onDay.has(b.id) ? 1 : 0;
+        if (aOn !== bOn) return aOn - bOn;
+        const aFeat = a.featured ? 0 : 1;
+        const bFeat = b.featured ? 0 : 1;
+        return aFeat - bFeat;
+      })
+      .slice(0, q ? 8 : 5);
   }
 
   function drawDayRoute(dayNum) {
     routeLayer.clearLayers();
     state.activeRoute = null;
-    document.querySelectorAll(".route-btn[data-route]").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".route-btn[data-route]").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-pressed", "false");
+    });
 
     const items = state.itinerary[dayNum] || [];
+    state.overlayPoiIds = items.map((item) => item.poiId);
+    renderMarkers();
+
     const latlngs = items
       .map((item) => poiById[item.poiId])
       .filter(Boolean)
       .map((p) => [p.lat, p.lng]);
 
-    if (latlngs.length === 0) return;
+    if (latlngs.length === 0) {
+      showToast("这一天还没有可以画线的地点");
+      return;
+    }
 
     if (latlngs.length > 1) {
       const line = L.polyline(latlngs, {
@@ -419,9 +709,9 @@
         opacity: 0.88,
         dashArray: "8, 6"
       }).addTo(routeLayer);
-      map.fitBounds(line.getBounds(), { padding: [55, 55] });
+      map.flyToBounds(line.getBounds(), mapFitOptions(15));
     } else {
-      map.flyTo(latlngs[0], 15, { duration: 0.6 });
+      map.flyTo(shiftForSheet(latlngs[0][0], latlngs[0][1], 15), 15, { duration: motionDuration(0.45) });
     }
 
     items.forEach((item, idx) => {
@@ -444,23 +734,62 @@
     }
   }
 
+  function syncSearchPlaceholder() {
+    if (!searchInput) return;
+    searchInput.placeholder = state.tab === "itinerary"
+      ? "筛选今天已经排好的地点..."
+      : "搜索地点、店名、街道或笔记关键词...";
+  }
+
   function renderItineraryTab() {
     const dayItems = state.itinerary[state.activeDay] || [];
     const presetOptions = Object.entries(ITINERARY_PRESETS)
-      .map(([k, v]) => `<option value="${k}" ${state.activePreset === k ? "selected" : ""}>${escapeHtml(v.label)}</option>`)
+      .map(([k, v]) => `<option value="${k}" ${state.pickedPreset === k ? "selected" : ""}>${escapeHtml(v.label)}</option>`)
       .join("");
+    const dayCount = (day) => (state.itinerary[day] || []).length;
+    const onDay = new Set(dayItems.map((item) => item.poiId));
+    const suggestions = suggestPlaces(state.placeQuery);
+    const timeChips = PLACE_TIMES.map((time) => {
+      const on = state.placeTime === time ? "active" : "";
+      return `<button type="button" class="time-chip ${on}" data-place-time="${time}">${time}</button>`;
+    }).join("");
+    const showSuggestions = state.adderOpen || state.placeQuery.trim();
+    const suggestionHtml = !showSuggestions
+      ? ""
+      : suggestions.length
+        ? suggestions.map((poi) => {
+            const added = onDay.has(poi.id);
+            return `<button type="button" class="place-pick ${added ? "on-day" : ""}" data-pick-poi="${poi.id}">
+              <span class="place-pick-name">${CATEGORY_EMOJI[poi.category] || "📍"} ${escapeHtml(poi.name)}</span>
+              <span class="place-pick-meta">${escapeHtml(poi.areaLabel)}${added ? " · 已在今天" : " · 点此加入"}</span>
+            </button>`;
+          }).join("")
+        : `<div class="place-empty">收藏里没有匹配的地点。换个店名或街道试试。</div>`;
+    const presetActions = state.confirmPreset
+      ? `<div class="preset-confirm">套用后会覆盖三天现有安排。
+          <button type="button" class="itin-btn primary" id="confirm-preset-btn">确认覆盖</button>
+          <button type="button" class="itin-btn" id="cancel-preset-btn">取消</button>
+        </div>`
+      : `<button type="button" class="itin-btn" id="apply-preset-btn">套用到三天</button>`;
 
-    const poiOptions = MACAU_POIS.map(
-      (p) => `<option value="${p.id}">${CATEGORY_EMOJI[p.category] || "📍"} ${escapeHtml(p.name)} (${escapeHtml(p.areaLabel)})</option>`
-    ).join("");
+    const query = state.search.trim().toLowerCase();
+    const visibleStops = [];
+    dayItems.forEach((item, idx) => {
+      const poi = poiById[item.poiId];
+      if (!poi) return;
+      if (query) {
+        const hay = `${poi.name} ${poi.address} ${item.note} ${item.time}`.toLowerCase();
+        if (!hay.includes(query)) return;
+      }
+      visibleStops.push({ item, idx, poi });
+    });
 
-    const cardsHtml = dayItems.length
-      ? dayItems
-          .map((item, idx) => {
-            const poi = poiById[item.poiId];
-            if (!poi) return "";
+    const cardsHtml = visibleStops.length
+      ? visibleStops
+          .map(({ item, idx, poi }) => {
+            const justAdded = idx === highlightStopIdx ? "just-added" : "";
             return `
-              <div class="itin-card" data-itin-idx="${idx}">
+              <div class="itin-card ${justAdded}" data-itin-idx="${idx}">
                 <div class="itin-card-head">
                   <span class="itin-step-badge">${idx + 1}</span>
                   <input class="itin-time-input" type="text" value="${escapeHtml(item.time)}" data-edit-time="${idx}" title="修改时间" />
@@ -476,22 +805,27 @@
             `;
           })
           .join("")
-      : `<div class="empty-state">这一天还没有安排地点，可以从下方添加或切换预设方案。</div>`;
+      : dayItems.length
+        ? `<div class="empty-state">没有匹配的安排。清空搜索可以看到这一天的全部地点。</div>`
+        : `<div class="empty-state">这一天还是空的。在下面搜店名或景点，点一下就排进来。</div>`;
+
+    const keepScroll = sidebarList.scrollTop;
+    const adderWasFocused = document.activeElement && document.activeElement.id === "add-place-input";
 
     sidebarList.innerHTML = `
       <div class="itinerary-toolbar">
         <div class="day-tabs">
-          <button class="day-btn ${state.activeDay === 1 ? "active" : ""}" data-day="1">
+          <button type="button" class="day-btn ${state.activeDay === 1 ? "active" : ""}" data-day="1">
             <span class="day-name">Day 1 明天</span>
-            <span class="day-sub">12:30落地·演唱会</span>
+            <span class="day-sub">12:30落地 · ${dayCount(1)}站</span>
           </button>
-          <button class="day-btn ${state.activeDay === 2 ? "active" : ""}" data-day="2">
+          <button type="button" class="day-btn ${state.activeDay === 2 ? "active" : ""}" data-day="2">
             <span class="day-name">Day 2 全天</span>
-            <span class="day-sub">自由深度游</span>
+            <span class="day-sub">深度游 · ${dayCount(2)}站</span>
           </button>
-          <button class="day-btn ${state.activeDay === 3 ? "active" : ""}" data-day="3">
+          <button type="button" class="day-btn ${state.activeDay === 3 ? "active" : ""}" data-day="3">
             <span class="day-name">Day 3 返程</span>
-            <span class="day-sub">14:00起飞</span>
+            <span class="day-sub">14:00起飞 · ${dayCount(3)}站</span>
           </button>
         </div>
 
@@ -499,7 +833,8 @@
           <select class="preset-select" id="preset-select" title="选择预设行程方案">
             ${presetOptions}
           </select>
-          <button class="itin-btn" id="apply-preset-btn">套用方案</button>
+          ${presetActions}
+          ${undoPlan ? `<button type="button" class="itin-btn" id="undo-plan-btn">撤销上次套用</button>` : ""}
         </div>
 
         <div class="itin-action-row">
@@ -508,31 +843,83 @@
         </div>
       </div>
 
-      ${cardsHtml}
-
       <div class="itin-add-box">
-        <div style="font-size:12px;font-weight:700;color:#be123c;">➕ 添加地点到 Day ${state.activeDay}（或去「地图节点」点加入）</div>
-        <div class="itin-add-row">
-          <select id="add-poi-select">${poiOptions}</select>
-          <button class="itin-btn primary" id="add-poi-confirm-btn">添加</button>
-        </div>
+        <div class="itin-add-title">加入 Day ${state.activeDay}</div>
+        <input id="add-place-input" type="text" enterkeyhint="search" autocomplete="off" placeholder="搜索店名、景点，点一下加入今天" value="${escapeHtml(state.placeQuery)}" />
+        <div class="time-chips" role="group" aria-label="出发时间">${timeChips}</div>
+        <div class="place-results" id="place-results">${suggestionHtml}</div>
       </div>
+
+      ${cardsHtml}
     `;
+
+    const adder = document.getElementById("add-place-input");
 
     sidebarList.querySelectorAll(".day-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.activeDay = Number(btn.dataset.day);
+        state.placeQuery = "";
+        state.confirmPreset = false;
         renderItineraryTab();
       });
     });
 
-    document.getElementById("apply-preset-btn").addEventListener("click", () => {
-      const key = document.getElementById("preset-select").value;
-      state.activePreset = key;
-      state.itinerary = clonePreset(key);
-      saveItinerary();
+    const presetSelect = document.getElementById("preset-select");
+    presetSelect.addEventListener("change", () => {
+      state.pickedPreset = presetSelect.value;
+      state.confirmPreset = false;
       renderItineraryTab();
     });
+
+    const applyPresetBtn = document.getElementById("apply-preset-btn");
+    if (applyPresetBtn) {
+      applyPresetBtn.addEventListener("click", () => {
+        const key = state.pickedPreset;
+        const next = clonePreset(key);
+        if (JSON.stringify(next) === JSON.stringify(state.itinerary)) {
+          showToast("三天安排已经是这个方案");
+          return;
+        }
+        state.activePreset = key;
+        state.confirmPreset = true;
+        renderItineraryTab();
+      });
+    }
+
+    const confirmPresetBtn = document.getElementById("confirm-preset-btn");
+    if (confirmPresetBtn) {
+      confirmPresetBtn.addEventListener("click", () => {
+        const key = state.pickedPreset;
+        undoPlan = JSON.parse(JSON.stringify(state.itinerary));
+        state.activePreset = key;
+        state.confirmPreset = false;
+        state.itinerary = clonePreset(key);
+        saveItinerary();
+        showToast("已覆盖三天安排，可以撤销");
+        renderItineraryTab();
+      });
+    }
+
+    const cancelPresetBtn = document.getElementById("cancel-preset-btn");
+    if (cancelPresetBtn) {
+      cancelPresetBtn.addEventListener("click", () => {
+        state.confirmPreset = false;
+        renderItineraryTab();
+      });
+    }
+
+    const undoBtn = document.getElementById("undo-plan-btn");
+    if (undoBtn) {
+      undoBtn.addEventListener("click", () => {
+        if (!undoPlan) return;
+        state.itinerary = undoPlan;
+        undoPlan = null;
+        state.confirmPreset = false;
+        saveItinerary();
+        showToast("已恢复覆盖前的三天安排");
+        renderItineraryTab();
+      });
+    }
 
     document.getElementById("draw-day-route-btn").addEventListener("click", () => {
       drawDayRoute(state.activeDay);
@@ -557,16 +944,71 @@
       }
     });
 
-    document.getElementById("add-poi-confirm-btn").addEventListener("click", () => {
-      const pid = document.getElementById("add-poi-select").value;
-      if (!pid) return;
-      state.itinerary[state.activeDay].push({
-        poiId: pid,
-        time: "待定",
-        note: poiById[pid]?.desc?.slice(0, 32) || ""
-      });
-      saveItinerary();
+    function pickPlace(poiId) {
+      const exists = (state.itinerary[state.activeDay] || []).some((item) => item.poiId === poiId);
+      state.skipAdderFocus = true;
+      state.adderOpen = false;
+      state.placeQuery = "";
+      if (exists) {
+        highlightStopIdx = state.itinerary[state.activeDay].findIndex((item) => item.poiId === poiId);
+        showToast(`Day ${state.activeDay} 里已经有这个地点`);
+        renderItineraryTab();
+        return;
+      }
+      if (!addStop(poiId, state.placeTime)) return;
+      showToast(`已加入 Day ${state.activeDay} · ${state.placeTime}`);
       renderItineraryTab();
+    }
+
+    sidebarList.querySelectorAll("[data-place-time]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.placeTime = btn.dataset.placeTime;
+        renderItineraryTab();
+      });
+    });
+
+    sidebarList.querySelectorAll("[data-pick-poi]").forEach((btn) => {
+      btn.addEventListener("pointerdown", (event) => event.preventDefault());
+      btn.addEventListener("click", () => pickPlace(btn.dataset.pickPoi));
+    });
+
+    let adderBlurTimer = 0;
+    adder.addEventListener("focus", () => {
+      if (state.adderOpen) return;
+      state.adderOpen = true;
+      renderItineraryTab();
+    });
+    adder.addEventListener("blur", () => {
+      clearTimeout(adderBlurTimer);
+      adderBlurTimer = setTimeout(() => {
+        if (document.activeElement && document.activeElement.id === "add-place-input") return;
+        if (!state.adderOpen && !state.placeQuery) return;
+        state.adderOpen = false;
+        renderItineraryTab();
+      }, 220);
+    });
+
+    let placeTimer = 0;
+    let placeComposing = false;
+    adder.addEventListener("compositionstart", () => { placeComposing = true; });
+    adder.addEventListener("compositionend", () => {
+      placeComposing = false;
+      state.placeQuery = adder.value;
+      renderItineraryTab();
+    });
+    adder.addEventListener("input", () => {
+      if (placeComposing) return;
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(() => {
+        state.placeQuery = adder.value;
+        renderItineraryTab();
+      }, 120);
+    });
+    adder.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      const first = suggestPlaces(adder.value).find((poi) => !onDay.has(poi.id));
+      if (first) pickPlace(first.id);
     });
 
     sidebarList.querySelectorAll("[data-itin-focus]").forEach((btn) => {
@@ -576,6 +1018,7 @@
     sidebarList.querySelectorAll("[data-edit-time]").forEach((inp) => {
       inp.addEventListener("change", () => {
         const idx = Number(inp.dataset.editTime);
+        undoPlan = null;
         state.itinerary[state.activeDay][idx].time = inp.value;
         saveItinerary();
       });
@@ -584,6 +1027,7 @@
     sidebarList.querySelectorAll("[data-edit-note]").forEach((inp) => {
       inp.addEventListener("change", () => {
         const idx = Number(inp.dataset.editNote);
+        undoPlan = null;
         state.itinerary[state.activeDay][idx].note = inp.value;
         saveItinerary();
       });
@@ -594,6 +1038,7 @@
         const idx = Number(btn.dataset.moveUp);
         const arr = state.itinerary[state.activeDay];
         if (idx > 0) {
+          undoPlan = null;
           [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
           saveItinerary();
           renderItineraryTab();
@@ -606,6 +1051,7 @@
         const idx = Number(btn.dataset.moveDown);
         const arr = state.itinerary[state.activeDay];
         if (idx < arr.length - 1) {
+          undoPlan = null;
           [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
           saveItinerary();
           renderItineraryTab();
@@ -616,39 +1062,77 @@
     sidebarList.querySelectorAll("[data-del-item]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.delItem);
+        undoPlan = null;
         state.itinerary[state.activeDay].splice(idx, 1);
         saveItinerary();
         renderItineraryTab();
       });
     });
+
+    listSig = currentListSig();
+    syncCounts();
+    syncMobileSheetLabel();
+    syncSearchPlaceholder();
+
+    if (highlightStopIdx != null) {
+      const card = sidebarList.querySelector(`.itin-card[data-itin-idx="${highlightStopIdx}"]`);
+      if (card) card.scrollIntoView({ block: "nearest", behavior: motionDuration(0.2) ? "smooth" : "auto" });
+      highlightStopIdx = null;
+    } else {
+      sidebarList.scrollTop = keepScroll;
+    }
+
+    const nextAdder = document.getElementById("add-place-input");
+    if (adderWasFocused && nextAdder && !state.skipAdderFocus) {
+      nextAdder.focus();
+      const pos = nextAdder.value.length;
+      nextAdder.setSelectionRange(pos, pos);
+    }
+    state.skipAdderFocus = false;
   }
 
   function syncFilterChips() {
     document.querySelectorAll("#area-filters .chip").forEach((c) => {
-      c.classList.toggle("active", c.dataset.area === state.area);
+      const on = c.dataset.area === state.area;
+      c.classList.toggle("active", on);
+      c.setAttribute("aria-pressed", String(on));
     });
     document.querySelectorAll("#category-filters .chip").forEach((c) => {
-      c.classList.toggle("active", c.dataset.category === state.category);
+      const on = c.dataset.category === state.category;
+      c.classList.toggle("active", on);
+      c.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function clearRouteButtons() {
+    document.querySelectorAll(".route-btn[data-route]").forEach((btn) => {
+      btn.classList.remove("active");
+      btn.setAttribute("aria-pressed", "false");
     });
   }
 
   function toggleRoute(routeKey) {
     routeLayer.clearLayers();
-    document.querySelectorAll(".route-btn[data-route]").forEach((b) => {
-      b.classList.remove("active");
-    });
+    clearRouteButtons();
 
     if (state.activeRoute === routeKey) {
       state.activeRoute = null;
+      state.overlayPoiIds = [];
+      renderMarkers();
       return;
     }
 
     const route = MACAU_ROUTES[routeKey];
     if (!route) return;
     state.activeRoute = routeKey;
+    state.overlayPoiIds = route.poiIds.slice();
+    renderMarkers();
 
     const btn = document.querySelector(`.route-btn[data-route="${routeKey}"]`);
-    if (btn) btn.classList.add("active");
+    if (btn) {
+      btn.classList.add("active");
+      btn.setAttribute("aria-pressed", "true");
+    }
 
     const latlngs = route.poiIds
       .map((id) => poiById[id])
@@ -663,7 +1147,6 @@
         dashArray: "8, 6"
       }).addTo(routeLayer);
 
-      // Add numbered sequence badges along the route
       route.poiIds.forEach((id, i) => {
         const p = poiById[id];
         if (!p) return;
@@ -678,27 +1161,76 @@
           .addTo(routeLayer);
       });
 
-      map.fitBounds(line.getBounds(), { padding: [45, 45] });
+      map.flyToBounds(line.getBounds(), mapFitOptions(15));
     }
+  }
+
+  function selectTab(tab) {
+    if (state.tab === tab) {
+      renderSidebar();
+      return;
+    }
+    state.tab = tab;
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      const on = btn.dataset.tab === tab;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
+    });
+    sidebarList.scrollTop = 0;
+    if (tab !== "itinerary") renderMarkers();
+    if (isMobile()) {
+      sidebar.classList.remove("collapsed");
+    }
+    syncSearchPlaceholder();
+    renderSidebar();
+  }
+
+  function forgetTransientPins() {
+    state.pinnedPoiId = null;
+    state.highlightedPoiIds = [];
+    state.selectedPoiId = null;
+    state.selectedNoteId = null;
+  }
+
+  function applySearch() {
+    state.search = searchInput.value;
+    clearSearchBtn.classList.toggle("hidden", !state.search);
+    if (state.tab !== "itinerary") {
+      forgetTransientPins();
+      renderMarkers();
+    }
+    renderSidebar();
   }
 
   // Event listeners
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.tab = btn.dataset.tab;
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        const isActive = b === btn;
-        b.classList.toggle("active", isActive);
-        b.setAttribute("aria-selected", String(isActive));
-      });
-      sidebarList.scrollTop = 0;
-      renderSidebar();
+      if (btn.dataset.tab === state.tab) return;
+      forgetTransientPins();
+      selectTab(btn.dataset.tab);
     });
+  });
+
+  document.querySelectorAll("[data-plan-day]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeDay = Number(btn.dataset.planDay);
+      syncPlanDayBar();
+      if (state.tab === "nodes") renderSidebar({ preserveScroll: true });
+    });
+  });
+
+  document.getElementById("map-toast").addEventListener("click", () => {
+    if (!toastAction) return;
+    const action = toastAction;
+    toastAction = null;
+    document.getElementById("map-toast").classList.add("hidden");
+    action();
   });
 
   document.querySelectorAll("#area-filters .chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       state.area = chip.dataset.area;
+      forgetTransientPins();
       syncFilterChips();
       renderMarkers();
       renderSidebar();
@@ -708,28 +1240,41 @@
   document.querySelectorAll("#category-filters .chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       state.category = chip.dataset.category;
+      forgetTransientPins();
       syncFilterChips();
       renderMarkers();
       renderSidebar();
     });
   });
 
+  searchInput.addEventListener("compositionstart", () => {
+    composing = true;
+  });
+
+  searchInput.addEventListener("compositionend", () => {
+    composing = false;
+    clearTimeout(searchTimer);
+    applySearch();
+  });
+
   searchInput.addEventListener("input", () => {
-    state.search = searchInput.value;
-    clearSearchBtn.classList.toggle("hidden", !state.search);
-    renderMarkers();
-    renderSidebar();
+    clearSearchBtn.classList.toggle("hidden", !searchInput.value);
+    if (composing) return;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applySearch, 160);
   });
 
   clearSearchBtn.addEventListener("click", () => {
     searchInput.value = "";
-    state.search = "";
-    clearSearchBtn.classList.add("hidden");
-    renderMarkers();
-    renderSidebar();
+    clearTimeout(searchTimer);
+    applySearch();
+    searchInput.focus();
   });
 
   document.querySelectorAll(".route-btn[data-route]").forEach((btn) => {
+    const route = MACAU_ROUTES[btn.dataset.route];
+    if (route) btn.style.setProperty("--route-color", route.color);
+    btn.setAttribute("aria-pressed", "false");
     btn.addEventListener("click", () => {
       toggleRoute(btn.dataset.route);
     });
@@ -737,22 +1282,200 @@
 
   document.getElementById("reset-view-btn").addEventListener("click", () => {
     state.activeRoute = null;
+    state.overlayPoiIds = [];
+    state.area = "all";
+    state.category = "all";
+    state.search = "";
+    forgetTransientPins();
+    searchInput.value = "";
+    clearSearchBtn.classList.add("hidden");
     routeLayer.clearLayers();
-    document.querySelectorAll(".route-btn[data-route]").forEach((b) => b.classList.remove("active"));
-    map.flyTo([22.172, 113.553], 13, { duration: 0.6 });
+    clearRouteButtons();
+    syncFilterChips();
+    renderMarkers();
+    renderSidebar();
+    map.flyTo(HOME.center, HOME.zoom, { duration: motionDuration(0.45) });
   });
+
+  sidebarList.addEventListener("click", (event) => {
+    if (event.target.closest("a, input, select, textarea")) return;
+    const openPlan = event.target.closest("[data-open-plan]");
+    if (openPlan) {
+      const poiId = openPlan.dataset.openPlan;
+      highlightStopIdx = (state.itinerary[state.activeDay] || []).findIndex((item) => item.poiId === poiId);
+      selectTab("itinerary");
+      return;
+    }
+    const addBtn = event.target.closest("[data-add-poi]");
+    if (addBtn) {
+      const poiId = addBtn.dataset.addPoi;
+      const added = addStop(poiId);
+      const day = state.activeDay;
+      if (added) {
+        showToast(`已加入 Day ${day} · 查看行程`, () => selectTab("itinerary"));
+      } else {
+        showToast(`Day ${day} 里已经有这个地点`, () => selectTab("itinerary"));
+      }
+      renderSidebar({ preserveScroll: true });
+      return;
+    }
+    const jump = event.target.closest("[data-jump-poi]");
+    if (jump) {
+      focusPoi(jump.dataset.jumpPoi);
+      return;
+    }
+    const card = event.target.closest(".node-card");
+    if (card && card.dataset.poiId) {
+      focusPoi(card.dataset.poiId);
+      return;
+    }
+    const note = event.target.closest(".note-card");
+    if (note && note.dataset.noteId) focusNote(note.dataset.noteId);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (document.activeElement === searchInput && searchInput.value) {
+      searchInput.value = "";
+      clearTimeout(searchTimer);
+      applySearch();
+      return;
+    }
+    if (isMobile() && !sidebar.classList.contains("collapsed")) {
+      sidebar.classList.add("collapsed");
+      syncMobileSheetLabel();
+    }
+  });
+
+  let resizeTimer = 0;
+  let wasMobile = isMobile();
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const mobile = isMobile();
+      if (mobile && !wasMobile) sidebar.classList.add("collapsed");
+      if (!mobile) {
+        sidebar.classList.remove("collapsed");
+        sidebar.style.transform = "";
+      }
+      wasMobile = mobile;
+      if (mobile) sheetTravel();
+      map.invalidateSize();
+      syncMobileSheetLabel();
+    }, 150);
+  });
+
+  function sheetTravel() {
+    const peek = sheetHandle ? sheetHandle.offsetHeight : 64;
+    if (peek > 0) sidebar.style.setProperty("--sheet-peek", `${Math.ceil(peek)}px`);
+    return Math.max(0, sidebar.offsetHeight - peek);
+  }
+
+  function snapSheet(collapse) {
+    sidebar.classList.remove("dragging");
+    sidebar.style.transition = "none";
+    sidebar.classList.toggle("collapsed", collapse);
+    sheetTravel();
+    sidebar.getBoundingClientRect();
+    sidebar.style.transition = "";
+    sidebar.style.transform = "";
+    syncMobileSheetLabel();
+  }
+
+  function bindSheetGestures() {
+    if (!sheetHandle) return;
+    let gesture = null;
+
+    function begin(startY, startOffset) {
+      gesture = {
+        startY,
+        startOffset,
+        offset: startOffset,
+        lastY: startY,
+        lastT: performance.now(),
+        velocity: 0,
+        moved: false
+      };
+      sidebar.classList.add("dragging");
+      sidebar.style.transform = `translateY(${startOffset}px)`;
+    }
+
+    function moveTo(clientY) {
+      if (!gesture) return;
+      const dy = clientY - gesture.startY;
+      if (Math.abs(dy) > 6) gesture.moved = true;
+      const max = sheetTravel();
+      const next = Math.min(max, Math.max(0, gesture.startOffset + dy));
+      const now = performance.now();
+      const dt = Math.max(1, now - gesture.lastT);
+      gesture.velocity = (clientY - gesture.lastY) / dt;
+      gesture.lastY = clientY;
+      gesture.lastT = now;
+      gesture.offset = next;
+      sidebar.style.transform = `translateY(${next}px)`;
+    }
+
+    function finish() {
+      if (!gesture) return;
+      const max = sheetTravel();
+      const { offset, moved, velocity } = gesture;
+      gesture = null;
+      if (!moved) {
+        snapSheet(!sidebar.classList.contains("collapsed"));
+        return;
+      }
+      const collapse = velocity > 0.55 || (velocity >= -0.25 && offset > max * 0.34);
+      snapSheet(collapse);
+    }
+
+    sheetHandle.addEventListener("pointerdown", (event) => {
+      if (!isMobile() || event.button > 0) return;
+      event.preventDefault();
+      const startOffset = sidebar.classList.contains("collapsed") ? sheetTravel() : 0;
+      begin(event.clientY, startOffset);
+      sheetHandle.setPointerCapture(event.pointerId);
+    });
+    sheetHandle.addEventListener("pointermove", (event) => {
+      if (!gesture || !sheetHandle.hasPointerCapture(event.pointerId)) return;
+      moveTo(event.clientY);
+    });
+    sheetHandle.addEventListener("pointerup", finish);
+    sheetHandle.addEventListener("pointercancel", finish);
+
+    let pull = null;
+    sidebarList.addEventListener("touchstart", (event) => {
+      if (!isMobile() || event.touches.length !== 1 || sidebar.classList.contains("collapsed")) return;
+      pull = { y: event.touches[0].clientY, active: false };
+    }, { passive: true });
+    sidebarList.addEventListener("touchmove", (event) => {
+      if (!pull || event.touches.length !== 1) return;
+      const y = event.touches[0].clientY;
+      const dy = y - pull.y;
+      if (!pull.active) {
+        if (sidebarList.scrollTop > 1 || dy < 10) return;
+        pull.active = true;
+        begin(pull.y, 0);
+      }
+      event.preventDefault();
+      moveTo(y);
+    }, { passive: false });
+    function endPull() {
+      if (!pull) return;
+      const active = pull.active;
+      pull = null;
+      if (active) finish();
+    }
+    sidebarList.addEventListener("touchend", endPull);
+    sidebarList.addEventListener("touchcancel", endPull);
+  }
+
+  bindSheetGestures();
+  if (isMobile()) sheetTravel();
 
   if (mobileToggleBtn) {
     mobileToggleBtn.addEventListener("click", () => {
-      sidebar.classList.toggle("collapsed");
-      syncMobileSheetLabel();
-    });
-  }
-
-  if (sheetHandle) {
-    sheetHandle.addEventListener("click", () => {
-      sidebar.classList.toggle("collapsed");
-      syncMobileSheetLabel();
+      if (!isMobile()) return;
+      snapSheet(!sidebar.classList.contains("collapsed"));
     });
   }
 
@@ -763,7 +1486,14 @@
     }
   });
 
+  map.on("zoomend", () => syncPinSelection(false));
+  if (typeof clusterLayer.on === "function") {
+    clusterLayer.on("spiderfied", () => syncPinSelection(false));
+  }
+
   // Initial render
+  syncFilterChips();
+  requestAnimationFrame(() => map.invalidateSize());
   renderMarkers();
   renderSidebar();
 })();
