@@ -506,15 +506,18 @@ const MACAU_POIS = [
   },
   {
     id: "dino-burger",
-    name: "DINO 汉堡（大三巴店）",
+    name: "DINO 汉堡（塔石店）",
     area: "peninsula",
     areaLabel: "澳门半岛",
     category: "food",
     categoryLabel: "美食探店",
-    lat: 22.1966,
-    lng: 113.5402,
-    address: "澳门大三巴附近",
-    desc: "Seventeen 成员打卡同款汉堡店。",
+    // 店家公开坐标 22.197747, 113.546193，落在 OSM way 661502046 富安大廈（西墳馬路 1A-1E，范围中心 22.1977436, 113.5462218）内。
+    // 地址：https://www.mlocal.biz/biz/61b9dd1b05994952a08ff6ce （澳門西墳馬路1C號富安大廈地下）
+    // 分店名塔石店，自大三巴步行约 8–10 分钟：https://hamibobo.tw/dino-burger/
+    lat: 22.197747,
+    lng: 113.546193,
+    address: "澳门西坟马路1C号富安大厦地下",
+    desc: "塔石店，西坟马路富安大厦地下，自大三巴步行约8到10分钟。笔记里的 DINO 汉堡就是这家。",
     noteIds: ["6aeb2a75000000001f01450a", "6aba3300000000001a02019f"]
   },
   {
