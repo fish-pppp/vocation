@@ -1078,6 +1078,34 @@ const MACAU_POIS = [
     address: "澳门路环石排湾马路",
     desc: "2人100+吃早茶茶点，“花小钱装大杯”的宫殿级出片地。",
     noteIds: ["6b13c978000000002a00e067"]
+  },
+
+  // 惊安之殿堂 DON DON DONKI（官网在营分店）
+  {
+    id: "donki-patane",
+    name: "惊安之殿堂 DONKI（信步闲庭）",
+    area: "peninsula",
+    areaLabel: "澳门半岛",
+    category: "shop",
+    categoryLabel: "文创选物",
+    lat: 22.2062166,
+    lng: 113.5436196,
+    address: "澳门沙梨头南街94-182号信步闲庭商铺地下F、G、H、I、O、P、T、U座",
+    desc: "筷子基信步闲庭的 DON DON DONKI，日系零食、美妆和杂货，每日上午9时至凌晨1时。",
+    noteIds: []
+  },
+  {
+    id: "donki-studio-city",
+    name: "惊安之殿堂 DONKI（新濠影汇）",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "shop",
+    categoryLabel: "文创选物",
+    lat: 22.1414812,
+    lng: 113.5596067,
+    address: "澳门新濠影汇一楼A1",
+    desc: "路氹新濠影汇一楼的 DON DON DONKI，日系零食与杂货选物。",
+    noteIds: []
   }
 ];
 
