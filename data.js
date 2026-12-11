@@ -822,6 +822,105 @@ const MACAU_POIS = [
     desc: "就在官也街上，Seventeen 次人打卡路线第一站。",
     noteIds: ["6aba3300000000001a02019f"]
   },
+  // 君怡酒店步行圈。坐标来自 OpenStreetMap，地址来自公开登记或店家页，不估测。
+  // 步行分钟按现有「君怡 → 官也街约 8 分钟」（直线约 670 米）同比例估算。
+  {
+    id: "seng-cheong",
+    name: "诚昌饭店",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "food",
+    categoryLabel: "美食探店",
+    // OSM node 誠昌飯店 22.1538259, 113.5567940
+    // 地址：澳门消费委员会商号登记官也街30号 https://consumer.dsedt.gov.mo/shop/Shop.aspx?ShopCode=3281&lang=zh
+    // 小红书官方号写官也街24号，与 28–30 号为同一店面：https://www.xiaohongshu.com/user/profile/60a626280000000001001e09
+    lat: 22.1538259,
+    lng: 113.5567940,
+    address: "澳门氹仔官也街30号地下及1楼",
+    desc: "距君怡酒店步行约7分钟。官也街1960年老字号，招牌水蟹粥。来源：小红书官方号「澳門誠昌飯店」。",
+    noteIds: []
+  },
+  {
+    id: "mok-yi-kei",
+    name: "莫义记",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "food",
+    categoryLabel: "美食探店",
+    // OSM node 莫義記 22.1533974, 113.5571519（柯打苏沙街转角，即官也街9号A）
+    // https://www.dsedt.gov.mo/lcp/zh_CN/store_detail.jsp?id=74
+    // https://hk.trip.com/moments/detail/macau-39-132891362/
+    lat: 22.1533974,
+    lng: 113.5571519,
+    address: "澳门氹仔官也街9号A铺",
+    desc: "官也街转角的猫山王榴莲雪糕和大菜糕，距君怡酒店步行约8分钟，扫街顺路。来源：Trip.com 游客时刻《澳門氹仔必吃！90年傳承的莫義記》。",
+    noteIds: []
+  },
+  {
+    id: "tai-lei-loi-kei",
+    name: "大利来记",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "food",
+    categoryLabel: "美食探店",
+    // OSM node 大利來記 22.1524583, 113.5559176，门牌35号
+    // https://www.dsedt.gov.mo/lcp/zh_CN/store_detail.jsp?id=53
+    // https://www.bring-you.info/zh-hans/tai-lei-loi-kei-restaurant
+    lat: 22.1524583,
+    lng: 113.5559176,
+    address: "澳门氹仔告利雅施利华街35号",
+    desc: "官也街旁总店的炭烤猪扒包，距君怡酒店步行约8分钟。来源：BringYou 食记《氹仔官也街必吃名店》。",
+    noteIds: []
+  },
+  {
+    id: "sei-kee-cafe",
+    name: "世记咖啡（官也街外卖店）",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "food",
+    categoryLabel: "美食探店",
+    // OSM node 世紀咖啡 22.1546526, 113.5563060（黑桥街，距消防局前地约60米）
+    // 氹仔旧城区目录：消防局前地1号 https://www.taipavillagemacau.com/sc/directory/sei-kee-cafe/
+    // 小红书 https://www.xiaohongshu.com/explore/67f3d5fb000000001c00632c
+    lat: 22.1546526,
+    lng: 113.5563060,
+    address: "澳门氹仔消防局前地1号（官也街的士站旁）",
+    desc: "官也街口外卖店，炭炉瓦煲咖啡和厚蛋猪扒包，距君怡酒店步行约6分钟。来源：小红书《澳门食记》（飞艇777）。",
+    noteIds: []
+  },
+  {
+    id: "lemoncello-gelato",
+    name: "柠檬车露",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "food",
+    categoryLabel: "美食探店",
+    // OSM node 檸檬車露 22.1522159, 113.5549381，地堡街99–125号（店家页为115号J铺）
+    // https://www.xiaohongshu.com/explore/64707c94000000002702ac83
+    // https://www.xiaohongshu.com/explore/67f3d5fb000000001c00632c
+    lat: 22.1522159,
+    lng: 113.5549381,
+    address: "澳门氹仔地堡街115号J铺",
+    desc: "地堡街的意式手拉雪糕，官也街逛完即到，距君怡酒店步行约8分钟。来源：小红书《澳门是世界美食之都？》（小宇菇菇）。",
+    noteIds: []
+  },
+  {
+    id: "fai-kee-seafood",
+    name: "辉记海鲜美食",
+    area: "taipa",
+    areaLabel: "氹仔 / 路氹",
+    category: "food",
+    categoryLabel: "美食探店",
+    // 坐标为 OSM 瑞昌大厦 22.1526730, 113.5560659。旅游局登记该厦地铺为辉记。
+    // https://www.macaotourism.gov.mo/zh-hans/dining/qtsas-restaurant/9240013
+    // https://ol.mingpao.com/ldy/cultureleisure/dining/20251223/1766423288103/
+    // https://www.douban.com/group/topic/319038337/
+    lat: 22.1526730,
+    lng: 113.5560659,
+    address: "澳门氹仔告利雅施利华街59、63号瑞昌大厦地下",
+    desc: "瑞昌大厦地铺的龙凤鸡煲和麻辣鸡煲，散场后从君怡或银河步行约8分钟。来源：明报《氹仔麻辣龙凤煲冶味》及豆瓣演唱会食记。",
+    noteIds: []
+  },
   {
     id: "taipa-houses",
     name: "龙环葡韵",
@@ -1024,7 +1123,8 @@ const ITINERARY_PRESETS = {
         { poiId: "macau-airport", time: "12:30", note: "落地澳门机场，取行李/买电话卡，打车或轻轨去君怡酒店（约10分钟）" },
         { poiId: "grandview-hotel", time: "13:30", note: "办理入住/寄存行李，稍作休整" },
         { poiId: "prince-cafe", time: "14:30", note: "就在酒店附近吃午餐！强推软壳蟹汉堡" },
-        { poiId: "cunha-street", time: "15:45", note: "散步逛官也街、买点手信零食或先打卡佳酿 PREM1ER" },
+        { poiId: "sei-kee-cafe", time: "15:20", note: "步行约6分钟到官也街口世记咖啡，外卖厚蛋猪扒包和瓦煲咖啡，再进官也街" },
+        { poiId: "cunha-street", time: "16:05", note: "散步逛官也街、买点手信零食或先打卡佳酿 PREM1ER" },
         { poiId: "galaxy-arena", time: "17:30", note: "步行10-12分钟前往银河综艺馆！换票/领应援/入场看 SVT 演唱会" },
         { poiId: "cunha-street", time: "22:00", note: "散场后步行去官也街大排档吃广东鸡煲夜宵，再回君怡酒店休息" }
       ],
